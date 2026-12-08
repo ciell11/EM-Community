@@ -1,0 +1,106 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>CS2Wire</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net6.0</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="emwire.author.alejandro-gomis.png" />
+    <None Remove="emwire.author.bleh.png" />
+    <None Remove="emwire.author.chopper.png" />
+    <None Remove="emwire.author.deko.png" />
+    <None Remove="emwire.author.fl0m.png" />
+    <None Remove="emwire.author.kassad.png" />
+    <None Remove="emwire.author.krl.png" />
+    <None Remove="emwire.author.launders.png" />
+    <None Remove="emwire.author.m3wsu.png" />
+    <None Remove="emwire.author.mauisnake.png" />
+    <None Remove="emwire.author.nel.png" />
+    <None Remove="emwire.author.ohnepixel.png" />
+    <None Remove="emwire.author.overdrive.png" />
+    <None Remove="emwire.author.pimp.png" />
+    <None Remove="emwire.author.retake.png" />
+    <None Remove="emwire.author.shoke.png" />
+    <None Remove="emwire.author.spunj.png" />
+    <None Remove="emwire.author.striker.png" />
+    <None Remove="emwire.author.strogo.png" />
+    <None Remove="emwire.author.ynk.png" />
+    <EmbeddedResource Include="emwire.author.alejandro-gomis.png" LogicalName="emwire.author.alejandro-gomis.png" />
+    <EmbeddedResource Include="emwire.author.bleh.png" LogicalName="emwire.author.bleh.png" />
+    <EmbeddedResource Include="emwire.author.chopper.png" LogicalName="emwire.author.chopper.png" />
+    <EmbeddedResource Include="emwire.author.deko.png" LogicalName="emwire.author.deko.png" />
+    <EmbeddedResource Include="emwire.author.fl0m.png" LogicalName="emwire.author.fl0m.png" />
+    <EmbeddedResource Include="emwire.author.kassad.png" LogicalName="emwire.author.kassad.png" />
+    <EmbeddedResource Include="emwire.author.krl.png" LogicalName="emwire.author.krl.png" />
+    <EmbeddedResource Include="emwire.author.launders.png" LogicalName="emwire.author.launders.png" />
+    <EmbeddedResource Include="emwire.author.m3wsu.png" LogicalName="emwire.author.m3wsu.png" />
+    <EmbeddedResource Include="emwire.author.mauisnake.png" LogicalName="emwire.author.mauisnake.png" />
+    <EmbeddedResource Include="emwire.author.nel.png" LogicalName="emwire.author.nel.png" />
+    <EmbeddedResource Include="emwire.author.ohnepixel.png" LogicalName="emwire.author.ohnepixel.png" />
+    <EmbeddedResource Include="emwire.author.overdrive.png" LogicalName="emwire.author.overdrive.png" />
+    <EmbeddedResource Include="emwire.author.pimp.png" LogicalName="emwire.author.pimp.png" />
+    <EmbeddedResource Include="emwire.author.retake.png" LogicalName="emwire.author.retake.png" />
+    <EmbeddedResource Include="emwire.author.shoke.png" LogicalName="emwire.author.shoke.png" />
+    <EmbeddedResource Include="emwire.author.spunj.png" LogicalName="emwire.author.spunj.png" />
+    <EmbeddedResource Include="emwire.author.striker.png" LogicalName="emwire.author.striker.png" />
+    <EmbeddedResource Include="emwire.author.strogo.png" LogicalName="emwire.author.strogo.png" />
+    <EmbeddedResource Include="emwire.author.ynk.png" LogicalName="emwire.author.ynk.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx.Core">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\core\BepInEx.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="EsportsManager">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\EsportsManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Il2Cppmscorlib">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Il2CppInterop.Runtime">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Localization">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\Unity.Localization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

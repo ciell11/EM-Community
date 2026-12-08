@@ -1,0 +1,25 @@
+namespace CS2Wire;
+
+internal sealed record Article(
+	string Key,
+	int Day,
+	Desk Desk,
+	NewsSource Source,
+	string Title,
+	string Body,
+	bool MyClub = false,
+	int Priority = 0,
+	bool PendingMail = false,
+	string SenderKind = "",
+	string SenderId = "",
+	bool Outgoing = false,
+	bool Direct = false,
+	string ReportTeam = "",
+	StoryCard Card = null,
+	string Thread = "",
+	int DeliverAfter = -1,
+	string Byline = "",
+	string Evidence = "",
+	string TournamentId = "",
+	SeriesBoxScore BoxScore = null,
+	MarketDetails Market = null);
