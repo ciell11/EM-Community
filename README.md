@@ -1,93 +1,118 @@
 # EM Community
 
-**Живая CS2-медиасцена внутри Esports Manager 2026** — мод на BepInEx 6 (IL2CPP), который превращает почту карьеры в полноценную экосистему новостей, инсайдов, аналитики, стримерских разборов и архивного пресс-центра.
+**A living CS2 media ecosystem inside Esports Manager 2026** — a BepInEx 6 (IL2CPP) mod that turns your career inbox into a dynamic feed of transfer rumors, insider reports, analyst breakdowns, streamer takes, and an interactive news archive.
 
 [![Release](https://img.shields.io/badge/Release-v1.0.0-1f6feb?style=flat-square)](../../releases)
 [![Game](https://img.shields.io/badge/Game-Esports%20Manager%202026-2ea043?style=flat-square)](https://store.steampowered.com/)
 [![Framework](https://img.shields.io/badge/BepInEx-6%20IL2CPP-512bd4?style=flat-square)](https://github.com/BepInEx/BepInEx)
-[![Languages](https://img.shields.io/badge/Languages-RU%20%7C%20EN-orange?style=flat-square)](#конфигурация)
+[![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20RU-orange?style=flat-square)](#configuration)
 
 > [!WARNING]
-> **Ранний релиз (`v1.0.0`):** сборка прошла аудит кода и исправление найденных ошибок, но **особо не тестировалась в длинной карьере**, поэтому **могут встречаться баги**. Перед установкой на важную карьеру рекомендуется сделать резервную копию сохранения. Если заметили проблему — создайте Issue с описанием и логом `BepInEx/LogOutput.log`.
+> **Early Release (`v1.0.0`):** This build has been audited and bug-fixed at the code level, but **has not been extensively playtested in long careers**, so **bugs may still occur**. Back up your save files before installing on an active career. If you run into an issue, please open an Issue and attach your `BepInEx/LogOutput.log`.
 
 ---
 
-## Возможности
+## Features
 
-- **20+ голосов CS2-сцены со встроенными портретами и специализацией**
-  - **Инсайдеры:** `OverDrive`, `harumi`, `KRL`, `NeL`, `Alejandro Gomis`, `DRAFT5`
-  - **Аналитики и комментаторы:** `SPUNJ`, `Pimp`, `Bleh`, `launders`, `YNk`, `kassad`, `Mauisnake`, `striker`
-  - **Стримеры и игроки:** `StRoGo`, `m3wsu`, `SHOKE`, `deko`, `chopper`, `fl0m`, `ohnePixel`
-  - **Редакции:** `HLTV`, `CS2 News`, `RETAKE NEWS`, `Dust2`
-- **Покрытие событий карьеры на реальных данных игры**
-  - **Трансферный рынок:** переговоры, гонка нескольких клубов, аренды, трансферный лист, согласованные сделки и итоги слухов.
-  - **Составы и штаб:** перестановки в основе, роспуски пятёрок, смены тренеров, завершения карьер, записки тренера и капитана.
-  - **Скаут-отдел:** истекающие контракты и аренды, долгий запас, подъём молодых игроков из академии.
-  - **Турниры и матчи (T1 / Major):** апсеты, овертаймы, камбэки (BO3 и BO5), MVP, швейцарская стадия мейджоров, мировой рейтинг, серии 5–0 / 0–5, **HLTV Top 20** и ежегодные награды по ролям.
-  - **Историческая линия 2026 (опционально):** заметки реальной сцены и попытки исторических трансферов FaZe / s1mple / EliGE через нативный `AiDealSettlement`.
-- **Встроенный интерфейс `EM Community` прямо в Inbox**
-  - Карточки-постеры в письмах с портретами игроков/клубов/тренеров и кликабельными переходами на профили и турниры.
-  - Полная таблица матча (**K–D**, **+/–**, **ADR**) прямо из письма или архива.
-  - Фильтры (`Все`, `Мой клуб`, `Турниры`, `Рынок`, `Награды`), поиск по игрокам/клубам/авторам и хронология развития веток.
-- **Совместимость с `EMSkin` (`com.gri.emskin`)**
-  - Мягкая интеграция: мод автоматически подхватывает тему, шрифт, навигацию, watchlist и ежегодные награды `EMSkinCore`, но полностью работает и без него (в ванильной почте игры).
+- **20+ CS2 Scene Voices with Embedded Portraits & Distinct Lenses**
+  - **Insiders:** `OverDrive`, `harumi`, `KRL`, `NeL`, `Alejandro Gomis`, `DRAFT5`
+  - **Analysts & Casters:** `SPUNJ`, `Pimp`, `Bleh`, `launders`, `YNk`, `kassad`, `Mauisnake`, `striker`
+  - **Streamers & Players:** `StRoGo`, `m3wsu`, `SHOKE`, `deko`, `chopper`, `fl0m`, `ohnePixel`
+  - **Editorial Desks:** `HLTV`, `CS2 News`, `RETAKE NEWS`, `Dust2`
+- **Dynamic Career Coverage Driven by Live Game Data**
+  - **Transfer Market:** active negotiations, multi-club races, loan moves, transfer-listed players, agreed deals, and rumor follow-ups.
+  - **Rosters & Coaching Staff:** starting five changes, roster breakups, coaching appointments/departures, player retirements, and coach/captain notes.
+  - **Scout Desk:** expiring contracts and loans, long-term benching, and academy call-ups.
+  - **Tournaments & Matches (Tier 1 / Major):** upsets, overtimes, BO3/BO5 reverse sweeps, MVPs, Major Swiss stage runs, world rankings, 5–0 / 0–5 form streaks, **HLTV Top 20**, and annual role awards.
+  - **2026 Historical Timeline (optional):** real-scene archive notes and native `AiDealSettlement` attempts for historical FaZe / s1mple / EliGE moves on `01.01.2026` starts.
+- **In-Game `EM Community` Press Room & Inbox Story Cards**
+  - Visual story cards inside emails with player/team/coach/tournament portraits and clickable links to in-game profiles.
+  - Full series box scores (**K–D**, **+/–**, **ADR**) accessible directly from match emails and the archive.
+  - Filters (`All`, `My club`, `Events`, `Market`, `Awards`), search by player/team/author, and story timelines.
 
 ---
 
-## Установка
+## Mod Compatibility
 
-1. Установите **BepInEx 6 (Unity IL2CPP)** для *Esports Manager 2026*.
-2. Скачайте **`EM-Community-1.0.zip`** со страницы [Releases](../../releases) и распакуйте его в корневую папку игры, чтобы файл оказался по пути:
+| Mod / Environment | Status | Details |
+| :--- | :--- | :--- |
+| **BepInEx 6 (Unity IL2CPP)** | Required | Core mod loader required to run `CS2Wire.dll`. |
+| **Vanilla Esports Manager 2026** | Supported | Works standalone out of the box using the vanilla `InboxWindow`. |
+| **EMSkin (`com.gri.emskin`)** | Integrated (Soft Dependency) | Automatically detected via a read-only bridge (`CoreBridge`). Syncs theme colors, fonts, Inbox layout, clickable navigation (`Player`, `Team`, `Tournament`, `Staff`), `Watchlist`, and `YearAwards`. |
+| **bONE Better (`local.iamgri.better`)** | Compatible (Soft Dependency) | Declared as a soft dependency for clean load ordering; no file conflicts. |
+
+---
+
+## Screenshots
+
+> Ready for in-game screenshots in [`docs/screenshots/`](docs/screenshots/).
+
+<!--
+| Inbox Story Card | EM Community Archive |
+| :---: | :---: |
+| ![Inbox Story Card](docs/screenshots/inbox-card.png) | ![EM Community Archive](docs/screenshots/news-archive.png) |
+
+| Match Box Score | Swiss Stage & Awards |
+| :---: | :---: |
+| ![Match Box Score](docs/screenshots/match-stats.png) | ![Awards & Swiss](docs/screenshots/awards-swiss.png) |
+-->
+
+---
+
+## Installation
+
+1. Install **BepInEx 6 (Unity IL2CPP)** for *Esports Manager 2026*.
+2. Download **`EM-Community-1.0.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
    ```text
    Esports Manager 2026/
    └── BepInEx/
        └── plugins/
            └── CS2Wire.dll
    ```
-3. Запустите игру. Архивы новостей для каждой карьеры сохраняются в `BepInEx/config/CS2Wire/careers-v03/` (внутренний ID плагина `local.cs2wire` сохранён для совместимости с прежними настройками и архивами).
+3. Launch the game. Career news archives are stored in `BepInEx/config/CS2Wire/careers-v03/` (the internal plugin ID `local.cs2wire` is preserved for full compatibility with existing configs and saves).
 
 ---
 
-## Конфигурация
+## Configuration
 
-После первого запуска создаётся файл `BepInEx/config/local.cs2wire.cfg`:
+On first launch, a config file is generated at `BepInEx/config/local.cs2wire.cfg`:
 
-| Секция | Параметр | По умолчанию | Описание |
+| Section | Key | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `Interface` | `Language` | `Auto` | `Auto` (подстраивается под язык игры), `EN` или `RU` |
-| `Career` | `HistoricalFaZeMoves2026` | `true` | Включает попытки исторических трансферов FaZe в карьерах со стартом `01.01.2026` |
+| `Interface` | `Language` | `Auto` | `Auto` (follows game locale), `EN`, or `RU` |
+| `Career` | `HistoricalFaZeMoves2026` | `true` | Attempts historical FaZe moves via native AI settlement on `01.01.2026` career starts |
 
 ---
 
-## Архитектура проекта
+## Project Structure
 
 ```text
 CS2Wire/
-├── Plugin.cs          # Точка входа BepInEx, Harmony-хуки игры и главный цикл Tick()
-├── WireEngine.cs      # Редакционный движок: рынок, составы, матчи, рейтинги, награды, доставка почты
-├── PressRoom.cs       # Внутриигровой UI: карточки в Inbox, окно EM Community, таблицы матчей
-├── CoreBridge.cs      # Мягкий read-only мост к EMSkinCore (тема, навигация, watchlist, награды)
-├── WireStore.cs       # Атомарное чтение/запись JSON-архивов карьер и миграция старых сейвов
-├── WireState.cs       # Модель состояния карьеры и нормализация десериализованных данных
-├── AuthorProfiles.cs  # Справочник голосов, цветов, инициалов и портретов авторов
-└── *.cs               # Иммутабельные record-модели (Article, StoryCard, MatchReport, DealNote и др.)
+├── Plugin.cs          # BepInEx entry point, Harmony hooks, and main Tick() loop
+├── WireEngine.cs      # Editorial engine: market, rosters, matches, rankings, awards, mail delivery
+├── PressRoom.cs       # In-game UI: Inbox story cards, EM Community archive window, box scores
+├── CoreBridge.cs      # Read-only soft bridge to EMSkinCore (theme, navigation, watchlist, awards)
+├── WireStore.cs       # Atomic JSON career archive persistence and legacy migration
+├── WireState.cs       # Career state model and deserialization normalization
+├── AuthorProfiles.cs  # Contributor registry, colors, initials, and embedded portrait slugs
+└── *.cs               # Immutable record models (Article, StoryCard, MatchReport, DealNote, etc.)
 ```
 
 ---
 
-## Сборка из исходников
+## Building from Source
 
-Требования: **.NET 6.0 SDK** (или новее с поддержкой C# 12) и установленная игра с **BepInEx 6 IL2CPP** (для `BepInEx/core` и `BepInEx/interop` DLL).
+Requirements: **.NET 6.0 SDK** (or newer with C# 12 support) and a local *Esports Manager 2026* installation with **BepInEx 6 IL2CPP** (`BepInEx/core` and `BepInEx/interop` assemblies).
 
-1. При необходимости поправьте `<HintPath>` в [`CS2Wire.csproj`](CS2Wire.csproj) под путь к вашей установке *Esports Manager 2026*.
-2. Соберите проект в Release:
+1. Update `<HintPath>` entries in [`CS2Wire.csproj`](CS2Wire.csproj) if your game is installed in a different directory.
+2. Build in Release configuration:
    ```bash
    dotnet build CS2Wire.csproj -c Release
    ```
-3. Готовая библиотека появится по пути `bin/Release/net6.0/CS2Wire.dll`.
+3. The compiled plugin will be output to `bin/Release/net6.0/CS2Wire.dll`.
 
 ---
 
-## История изменений
+## Changelog
 
-Полный список исправлений и изменений доступен в [`CHANGELOG.md`](CHANGELOG.md).
+See [`CHANGELOG.md`](CHANGELOG.md) for the full list of fixes and changes.
