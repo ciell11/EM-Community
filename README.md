@@ -1,14 +1,33 @@
-# EM Community
+<p align="center">
+  <img src="docs/media/banner.jpg" alt="EM Community — Esports Manager 2026 Mod" width="100%">
+</p>
 
-**A living CS2 media ecosystem inside Esports Manager 2026** — a BepInEx 6 (IL2CPP) mod that turns your career inbox into a dynamic feed of transfer rumors, insider reports, analyst breakdowns, streamer takes, and an interactive news archive.
+<h1 align="center">EM Community</h1>
 
-[![Release](https://img.shields.io/badge/Release-v1.0.0-1f6feb?style=flat-square)](../../releases)
-[![Game](https://img.shields.io/badge/Game-Esports%20Manager%202026-2ea043?style=flat-square)](https://store.steampowered.com/)
-[![Framework](https://img.shields.io/badge/BepInEx-6%20IL2CPP-512bd4?style=flat-square)](https://github.com/BepInEx/BepInEx)
-[![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20RU-orange?style=flat-square)](#configuration)
+<p align="center">
+  <strong>A living CS2 media ecosystem inside Esports Manager 2026</strong><br>
+  BepInEx 6 (IL2CPP) mod turning your career inbox into a dynamic feed of transfer rumors, insider reports, analyst breakdowns, streamer takes, and an interactive news archive.
+</p>
+
+<p align="center">
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.0.0-1f6feb?style=flat-square" alt="Release"></a>
+  <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-2ea043?style=flat-square" alt="Game"></a>
+  <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-512bd4?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
+  <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-orange?style=flat-square" alt="Languages EN | RU"></a>
+</p>
 
 > [!WARNING]
 > **Early Release (`v1.0.0`):** This build has been audited and bug-fixed at the code level, but **has not been extensively playtested in long careers**, so **bugs may still occur**. Back up your save files before installing on an active career. If you run into an issue, please open an Issue and attach your `BepInEx/LogOutput.log`.
+
+---
+
+## Visual Preview
+
+> *Concept previews illustrating the Inbox story cards and the EM Community archive UI.*
+
+| Inbox Story Card | EM Community Archive & Box Score |
+| :---: | :---: |
+| ![Inbox Story Card Preview](docs/media/preview-inbox.jpg) | ![EM Community Archive Preview](docs/media/preview-archive.jpg) |
 
 ---
 
@@ -38,24 +57,8 @@
 | :--- | :--- | :--- |
 | **BepInEx 6 (Unity IL2CPP)** | Required | Core mod loader required to run `CS2Wire.dll`. |
 | **Vanilla Esports Manager 2026** | Supported | Works standalone out of the box using the vanilla `InboxWindow`. |
-| **EMSkin (`com.gri.emskin`)** | Integrated (Soft Dependency) | Automatically detected via a read-only bridge (`CoreBridge`). Syncs theme colors, fonts, Inbox layout, clickable navigation (`Player`, `Team`, `Tournament`, `Staff`), `Watchlist`, and `YearAwards`. |
-| **bONE Better (`local.iamgri.better`)** | Compatible (Soft Dependency) | Declared as a soft dependency for clean load ordering; no file conflicts. |
-
----
-
-## Screenshots
-
-> Ready for in-game screenshots in [`docs/screenshots/`](docs/screenshots/).
-
-<!--
-| Inbox Story Card | EM Community Archive |
-| :---: | :---: |
-| ![Inbox Story Card](docs/screenshots/inbox-card.png) | ![EM Community Archive](docs/screenshots/news-archive.png) |
-
-| Match Box Score | Swiss Stage & Awards |
-| :---: | :---: |
-| ![Match Box Score](docs/screenshots/match-stats.png) | ![Awards & Swiss](docs/screenshots/awards-swiss.png) |
--->
+| **iamgri / EMSkin (`com.gri.emskin`)** | Integrated (`SoftDependency`) | Automatically detected via a read-only bridge (`CoreBridge` -> `EMSkin` / `EMSkinCore`). Syncs theme colors, fonts, `iamgri` Inbox layout, clickable navigation (`Player`, `Team`, `Tournament`, `Staff`), `Watchlist`, and `YearAwards`. |
+| **bONE Better (`local.iamgri.better`)** | Compatible (`SoftDependency`) | Declared as a soft dependency for clean load ordering; no file conflicts. |
 
 ---
 
@@ -91,7 +94,7 @@ CS2Wire/
 ├── Plugin.cs          # BepInEx entry point, Harmony hooks, and main Tick() loop
 ├── WireEngine.cs      # Editorial engine: market, rosters, matches, rankings, awards, mail delivery
 ├── PressRoom.cs       # In-game UI: Inbox story cards, EM Community archive window, box scores
-├── CoreBridge.cs      # Read-only soft bridge to EMSkinCore (theme, navigation, watchlist, awards)
+├── CoreBridge.cs      # Read-only soft bridge to iamgri / EMSkinCore (theme, navigation, watchlist, awards)
 ├── WireStore.cs       # Atomic JSON career archive persistence and legacy migration
 ├── WireState.cs       # Career state model and deserialization normalization
 ├── AuthorProfiles.cs  # Contributor registry, colors, initials, and embedded portrait slugs
