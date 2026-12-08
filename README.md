@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/banner.jpg" alt="EM Community — Esports Manager 2026 Mod" width="760">
+  <img src="docs/media/header-glass.jpg" alt="EM Community — Esports Manager 2026 Mod" width="760">
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 | Overview & Coverage | News Archive & UI |
 | :---: | :---: |
-| <img src="docs/media/preview-inbox.jpg" alt="EM Community Overview" width="420"> | <img src="docs/media/preview-archive.jpg" alt="EM Community News Archive & UI" width="420"> |
+| <img src="docs/media/card-overview.jpg" alt="EM Community Overview" width="420"> | <img src="docs/media/card-archive.jpg" alt="EM Community News Archive & UI" width="420"> |
 
 ---
 
