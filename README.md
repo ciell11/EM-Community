@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/media/banner.jpg" alt="EM Community — Esports Manager 2026 Mod" width="100%">
+  <img src="docs/media/banner.jpg" alt="EM Community — Esports Manager 2026 Mod" width="760">
 </p>
-
-<h1 align="center">EM Community</h1>
 
 <p align="center">
   <strong>A living CS2 media ecosystem inside Esports Manager 2026</strong><br>
@@ -10,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.0.0-1f6feb?style=flat-square" alt="Release"></a>
-  <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-2ea043?style=flat-square" alt="Game"></a>
-  <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-512bd4?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
-  <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-orange?style=flat-square" alt="Languages EN | RU"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.0.0-10b981?style=flat-square" alt="Release"></a>
+  <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-1f6feb?style=flat-square" alt="Game"></a>
+  <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-6366f1?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
+  <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-6effb2?style=flat-square&labelColor=14171d" alt="Languages EN | RU"></a>
 </p>
 
 > [!WARNING]
@@ -23,11 +21,9 @@
 
 ## Visual Preview
 
-> *Concept previews illustrating the Inbox story cards and the EM Community archive UI.*
-
-| Inbox Story Card | EM Community Archive & Box Score |
+| Overview & Coverage | News Archive & UI |
 | :---: | :---: |
-| ![Inbox Story Card Preview](docs/media/preview-inbox.jpg) | ![EM Community Archive Preview](docs/media/preview-archive.jpg) |
+| <img src="docs/media/preview-inbox.jpg" alt="EM Community Overview" width="420"> | <img src="docs/media/preview-archive.jpg" alt="EM Community News Archive & UI" width="420"> |
 
 ---
 
@@ -43,7 +39,6 @@
   - **Rosters & Coaching Staff:** starting five changes, roster breakups, coaching appointments/departures, player retirements, and coach/captain notes.
   - **Scout Desk:** expiring contracts and loans, long-term benching, and academy call-ups.
   - **Tournaments & Matches (Tier 1 / Major):** upsets, overtimes, BO3/BO5 reverse sweeps, MVPs, Major Swiss stage runs, world rankings, 5–0 / 0–5 form streaks, **HLTV Top 20**, and annual role awards.
-  - **2026 Historical Timeline (optional):** real-scene archive notes and native `AiDealSettlement` attempts for historical FaZe / s1mple / EliGE moves on `01.01.2026` starts.
 - **In-Game `EM Community` Press Room & Inbox Story Cards**
   - Visual story cards inside emails with player/team/coach/tournament portraits and clickable links to in-game profiles.
   - Full series box scores (**K–D**, **+/–**, **ADR**) accessible directly from match emails and the archive.
@@ -83,7 +78,6 @@ On first launch, a config file is generated at `BepInEx/config/local.cs2wire.cfg
 | Section | Key | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `Interface` | `Language` | `Auto` | `Auto` (follows game locale), `EN`, or `RU` |
-| `Career` | `HistoricalFaZeMoves2026` | `true` | Attempts historical FaZe moves via native AI settlement on `01.01.2026` career starts |
 
 ---
 
