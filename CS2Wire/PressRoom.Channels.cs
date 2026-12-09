@@ -58,12 +58,21 @@ internal sealed partial class PressRoom
 
 	private readonly int[] _channelTotalCounts = new int[5];
 
+	private ScrollRect _feedScrollRect;
+
+	private float _savedFeedScrollY;
+
+	private ScrollRect _readerScrollRect;
+
+	private float _savedReaderScrollY;
+
 	private void OpenChannels()
 	{
 		if (!_channelsHost)
 		{
 			return;
 		}
+		CaptureChannelScrolls();
 		Discard(_window);
 		ReadTheme();
 		_pageAtOpen = CurrentNativePage();
@@ -74,29 +83,43 @@ internal sealed partial class PressRoom
 		LayoutRebuilder.ForceRebuildLayoutImmediate(_channelsHost);
 		RectTransform winRt = _window.GetComponent<RectTransform>();
 		Stretch(winRt, 0f);
-		float sideW = _navSidebar ? _navSidebar.GetComponent<RectTransform>().rect.width : 220f;
-		float leftPad = Math.Max(200f, sideW) + 18f;
-		float headerH = 84f;
+		float sideW = _navSidebar ? Math.Max(200f, _navSidebar.GetComponent<RectTransform>().rect.width) : 220f;
+		float backdropTop = 76f;
 		Transform headerTop = Plugin.Core.HeaderTop;
 		if ((bool)headerTop)
 		{
 			RectTransform hRt = headerTop.GetComponent<RectTransform>();
 			if ((bool)hRt && hRt.rect.height > 40f && hRt.rect.height < 140f)
 			{
-				headerH = hRt.rect.height;
+				Vector3 worldBottom = hRt.TransformPoint(new Vector3(0f, hRt.rect.yMin, 0f));
+				Vector3 localBottom = _channelsHost.InverseTransformPoint(worldBottom);
+				float computedBottom = _channelsHost.rect.yMax - localBottom.y;
+				if (computedBottom > 50f && computedBottom < 130f)
+				{
+					backdropTop = computedBottom;
+				}
+				else
+				{
+					backdropTop = hRt.rect.height;
+				}
 			}
 		}
-		float topInset = Math.Clamp(headerH + 8f, 92f, 120f);
-		float bottomInset = 14f;
-		winRt.offsetMin = new Vector2(leftPad, bottomInset);
-		winRt.offsetMax = new Vector2(-18f, -topInset);
+		backdropTop = Math.Clamp(backdropTop, 68f, 98f);
+
+		// Opaque backdrop covers 100% of the content area from EMSidebar to right edge & HeaderTop bottom to screen bottom
+		// so underlying native/iamgri pages NEVER bleed through at top, bottom, or sides.
+		winRt.offsetMin = new Vector2(sideW, 0f);
+		winRt.offsetMax = new Vector2(0f, -backdropTop);
 		_window.transform.SetAsLastSibling();
 		Paint(_window, _pageBg, raycast: true, round: false);
 
 		_lastHostW = _channelsHost.rect.width;
 		_lastHostH = _channelsHost.rect.height;
-		float availW = Math.Max(360f, _lastHostW - leftPad - 18f);
-		float availH = Math.Max(280f, _lastHostH - topInset - bottomInset);
+		const float padX = 18f;
+		const float padTop = 10f;
+		const float padBottom = 14f;
+		float availW = Math.Max(360f, _lastHostW - sideW - padX * 2f);
+		float availH = Math.Max(280f, _lastHostH - backdropTop - padTop - padBottom);
 		float scale = 1f;
 		if (availW < 920f || availH < 480f)
 		{
@@ -111,7 +134,7 @@ internal sealed partial class PressRoom
 		wsRt.anchorMin = new Vector2(0f, 1f);
 		wsRt.anchorMax = new Vector2(0f, 1f);
 		wsRt.pivot = new Vector2(0f, 1f);
-		wsRt.anchoredPosition = Vector2.zero;
+		wsRt.anchoredPosition = new Vector2(padX, -padTop);
 		wsRt.sizeDelta = new Vector2(_hubW, _hubH);
 		wsRt.localScale = Vector3.one * scale;
 		_surface = ws.transform;
@@ -121,10 +144,23 @@ internal sealed partial class PressRoom
 		RenderChannels();
 	}
 
+	private void CaptureChannelScrolls()
+	{
+		if ((bool)_feedScrollRect && (bool)_feedScrollRect.content)
+		{
+			_savedFeedScrollY = Math.Max(0f, _feedScrollRect.content.anchoredPosition.y);
+		}
+		if ((bool)_readerScrollRect && (bool)_readerScrollRect.content)
+		{
+			_savedReaderScrollY = Math.Max(0f, _readerScrollRect.content.anchoredPosition.y);
+		}
+	}
+
 	private void HideChannels()
 	{
 		if ((bool)_window && _window.activeSelf)
 		{
+			CaptureChannelScrolls();
 			_window.SetActive(false);
 			SetNativeSelectionVisible(true);
 			RestoreCareerTitle();
@@ -175,11 +211,33 @@ internal sealed partial class PressRoom
 		RefreshRailBadges();
 	}
 
-	private void RenderChannels()
+	private void RenderChannels(bool preserveFeedScroll = true, bool preserveReaderScroll = true)
 	{
 		if (!_surface || !_window || !_window.activeSelf)
 		{
 			return;
+		}
+		if (preserveFeedScroll)
+		{
+			if ((bool)_feedScrollRect && (bool)_feedScrollRect.content)
+			{
+				_savedFeedScrollY = Math.Max(0f, _feedScrollRect.content.anchoredPosition.y);
+			}
+		}
+		else
+		{
+			_savedFeedScrollY = 0f;
+		}
+		if (preserveReaderScroll)
+		{
+			if ((bool)_readerScrollRect && (bool)_readerScrollRect.content)
+			{
+				_savedReaderScrollY = Math.Max(0f, _readerScrollRect.content.anchoredPosition.y);
+			}
+		}
+		else
+		{
+			_savedReaderScrollY = 0f;
 		}
 		RefreshChannelIndex();
 		RefreshNavBadge();
@@ -188,6 +246,8 @@ internal sealed partial class PressRoom
 		_shownChannelDay = _channelDay;
 		_russian = Plugin.Russian;
 
+		_feedScrollRect = null;
+		_readerScrollRect = null;
 		Discard(_content);
 		_content = New("Channel content", _surface);
 		Stretch(_content.GetComponent<RectTransform>(), 0f);
@@ -351,7 +411,7 @@ internal sealed partial class PressRoom
 				_channelTopicFilter = idx;
 				_channelBatch = 1;
 				_channelEntry = "";
-				RenderChannels();
+				RenderChannels(preserveFeedScroll: false, preserveReaderScroll: false);
 			}, active, _accent);
 		}
 		y += 3 * 34f + 8f;
@@ -364,7 +424,7 @@ internal sealed partial class PressRoom
 				_unreadOnly = !_unreadOnly;
 				_channelBatch = 1;
 				_channelEntry = "";
-				RenderChannels();
+				RenderChannels(preserveFeedScroll: false, preserveReaderScroll: false);
 			}, _unreadOnly, _accent);
 
 		// Bottom footer: Career archive summary + Mark all read
@@ -455,7 +515,8 @@ internal sealed partial class PressRoom
 			totalContentH += 44f;
 		}
 
-		Transform scroll = ChannelScroll(pane, 12f, listY, width - 24f, listH, Math.Max(listH, totalContentH));
+		float finalContentH = Math.Max(listH, totalContentH);
+		Transform scroll = ChannelScroll(pane, 12f, listY, width - 24f, listH, finalContentH, _savedFeedScrollY, out _feedScrollRect);
 		float cardW = width - 30f;
 		float curY = 2f;
 
@@ -780,7 +841,7 @@ internal sealed partial class PressRoom
 
 		float scrollY = 64f;
 		float scrollH = height - scrollY - 12f;
-		Transform scroll = ChannelScroll(pane, 16f, scrollY, width - 32f, scrollH, Math.Max(scrollH, totalH));
+		Transform scroll = ChannelScroll(pane, 16f, scrollY, width - 32f, scrollH, Math.Max(scrollH, totalH), _savedReaderScrollY, out _readerScrollRect);
 
 		float y = 8f;
 
@@ -1617,7 +1678,12 @@ internal sealed partial class PressRoom
 		return input;
 	}
 
-	private Transform ChannelScroll(Transform parent, float x, float y, float width, float height, float contentHeight)
+	private Transform ChannelScroll(Transform parent, float x, float y, float width, float height, float contentHeight, float restoreScrollY = 0f)
+	{
+		return ChannelScroll(parent, x, y, width, height, contentHeight, restoreScrollY, out _);
+	}
+
+	private Transform ChannelScroll(Transform parent, float x, float y, float width, float height, float contentHeight, float restoreScrollY, out ScrollRect scrollRect)
 	{
 		GameObject vp = New("Scroll viewport", parent);
 		Place(vp, x, y, width, height);
@@ -1631,8 +1697,14 @@ internal sealed partial class PressRoom
 		sr.viewport = vp.GetComponent<RectTransform>();
 		GameObject content = New("Posts", vp.transform);
 		Place(content, 0f, 0f, width, contentHeight);
-		sr.content = content.GetComponent<RectTransform>();
-		sr.verticalNormalizedPosition = 1f;
+		RectTransform contentRt = content.GetComponent<RectTransform>();
+		sr.content = contentRt;
+		float maxScroll = Math.Max(0f, contentHeight - height);
+		float targetY = Math.Clamp(restoreScrollY, 0f, maxScroll);
+		contentRt.anchoredPosition = new Vector2(0f, targetY);
+		sr.verticalNormalizedPosition = (maxScroll > 0.5f) ? Math.Clamp(1f - targetY / maxScroll, 0f, 1f) : 1f;
+		sr.velocity = Vector2.zero;
+		scrollRect = sr;
 		return content.transform;
 	}
 
@@ -1648,15 +1720,16 @@ internal sealed partial class PressRoom
 		_channelBatch = 1;
 		_unreadOnly = false;
 		_openedBox = null;
-		RenderChannels();
+		RenderChannels(preserveFeedScroll: false, preserveReaderScroll: false);
 	}
 
 	private void OpenChannelPost(Article post)
 	{
+		bool samePost = _channelEntry == post.Key;
 		Plugin.Engine.ChannelRead(new Article[1] { post });
 		_channelEntry = post.Key;
 		_openedBox = null;
-		RenderChannels();
+		RenderChannels(preserveFeedScroll: true, preserveReaderScroll: samePost);
 	}
 
 	private void SearchChannels(string query)
@@ -1664,7 +1737,7 @@ internal sealed partial class PressRoom
 		_channelSearch = (query ?? "").Trim();
 		_channelBatch = 1;
 		_channelEntry = "";
-		RenderChannels();
+		RenderChannels(preserveFeedScroll: false, preserveReaderScroll: false);
 	}
 
 	private Article[] PostsFor(CommunityChannel id)
@@ -1791,6 +1864,16 @@ internal sealed partial class PressRoom
 					RectTransform rt = txt.transform.parent.GetComponent<RectTransform>();
 					float bw = Math.Max(22f, 12f + s.Length * 6.5f);
 					rt.sizeDelta = new Vector2(bw, 20f);
+					RectTransform rowRt = rt.parent ? rt.parent.GetComponent<RectTransform>() : null;
+					if ((bool)rowRt && rowRt.rect.width > 60f)
+					{
+						rt.anchoredPosition = new Vector2(rowRt.rect.width - 10f - bw, -19f);
+					}
+					RectTransform lblRt = txt.GetComponent<RectTransform>();
+					if ((bool)lblRt)
+					{
+						lblRt.sizeDelta = new Vector2(bw, 20f);
+					}
 				}
 			}
 		}

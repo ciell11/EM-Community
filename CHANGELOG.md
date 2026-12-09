@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.1 — Community Hub Hotfix & Polish
+
+### Bug Fixes & Polish
+- **Eliminated `iamgri` Font Jumping (`CoreBridge.cs`, `PressRoom.cs`):**
+  - Named Community `TMP_Text` nodes `"EMText · GridLabel"` to honor `iamgri`'s built-in `SkipObjectsNamed = GridLabel, BarLabel` opt-out, preventing `iamgri`'s periodic `SizeMultiplier = 0.85` font sweep from shrinking/jumping labels half a second after rendering.
+  - Resolved both `Inter` Regular (`CoreBridge.Font`) and `Inter SemiBold / Bold` (`CoreBridge.BoldFont`) directly from `iamgri` UI scopes and loaded font assets so bold headings render in native `SemiBold`/`Bold` weight from frame 0 with zero fake-bold flashing.
+- **Fixed Layer Bleed Behind Community Hub (`PressRoom.Channels.cs`):**
+  - Computed the exact bottom edge of `HeaderTop` in host canvas coordinates and stretched the opaque `_pageBg` backdrop across 100% of the content region from `EMSidebar` to the right edge and `HeaderTop` bottom to screen bottom, preventing underlying native/`iamgri` card borders from peeking above the 3 Community panes.
+- **Preserved Feed Scroll Position (`PressRoom.Channels.cs`):**
+  - Saved and restored pixel-exact feed scroll position (`anchoredPosition.y` + `verticalNormalizedPosition`) when opening posts, clicking through multiple stories, loading older batches, or returning from match box scores — no more jumping back to the top of the feed.
+  - Reset scroll cleanly only when switching channels, changing topic/unread filters, or running a new search; reset the reader pane scroll automatically when opening a different post.
+- **Channel Rail Badge Alignment (`PressRoom.Channels.cs`):**
+  - Fixed `RefreshRailBadges()` right-alignment and label width when unread counters grow from 1–2 digits to `99+`.
+
 ## 1.8.0 — Redesigned CS2 Community Hub & Channels
 
 ### New Features & UI Overhaul

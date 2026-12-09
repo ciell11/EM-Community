@@ -81,6 +81,8 @@ internal sealed partial class PressRoom
 
 	private TMP_FontAsset _font;
 
+	private TMP_FontAsset _fontBold;
+
 	private TMP_FontAsset _cyrillic;
 
 	private Font _systemFont;
@@ -1087,6 +1089,7 @@ internal sealed partial class PressRoom
 		_eyebrowColor = Plugin.Core.ThemeColor("ButtonLight", new Color32(215, 222, 255, 255));
 		Ink = Plugin.Core.TextColor(new Color32(243, 245, 250, 255));
 		_font = Plugin.Core.Font(Plugin.Russian);
+		_fontBold = Plugin.Core.BoldFont(Plugin.Russian);
 		if (!_font || (Plugin.Russian && !_font.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
 		{
 			if (!_cyrillic)
@@ -1100,7 +1103,12 @@ internal sealed partial class PressRoom
 			if ((bool)_cyrillic)
 			{
 				_font = _cyrillic;
+				_fontBold = _cyrillic;
 			}
+		}
+		if (!_fontBold || (Plugin.Russian && !_fontBold.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
+		{
+			_fontBold = _font;
 		}
 		EnsureUiSprites();
 	}
@@ -1335,15 +1343,17 @@ internal sealed partial class PressRoom
 
 	private TMP_Text Label(Transform parent, string value, float x, float y, float w, float h, float size, Color color, bool bold = false, bool center = false, bool wrap = false, bool top = false)
 	{
-		GameObject gameObject = New("Text", parent);
+		// Include "GridLabel" so iamgri's default SkipObjectsNamed never rescales our typography after render
+		GameObject gameObject = New("EMText · GridLabel", parent);
 		Place(gameObject, x, y, w, h);
 		TMP_Text tMP_Text = gameObject.AddComponent<TextMeshProUGUI>();
-		if ((bool)_font)
+		TMP_FontAsset chosenFont = (bold && (bool)_fontBold) ? _fontBold : _font;
+		if ((bool)chosenFont)
 		{
-			tMP_Text.font = _font;
+			tMP_Text.font = chosenFont;
 		}
 		tMP_Text.fontSize = size;
-		tMP_Text.fontStyle = (bold ? FontStyles.Bold : FontStyles.Normal);
+		tMP_Text.fontStyle = (bold && (!(bool)_fontBold || _fontBold == _font)) ? FontStyles.Bold : FontStyles.Normal;
 		tMP_Text.color = color;
 		tMP_Text.text = value ?? "";
 		tMP_Text.richText = false;
@@ -1470,6 +1480,7 @@ internal sealed partial class PressRoom
 			_systemFont = null;
 		}
 		_font = null;
+		_fontBold = null;
 	}
 
 	internal void ClearStoryCard()

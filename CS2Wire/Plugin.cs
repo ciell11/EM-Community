@@ -15,14 +15,14 @@ using UnityEngine.Localization.Settings;
 
 namespace CS2Wire;
 
-[BepInPlugin("local.cs2wire", "EM Community", "1.8.0")]
+[BepInPlugin("local.cs2wire", "EM Community", "1.8.1")]
 [BepInDependency("com.gri.emskin", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("local.iamgri.better", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin
 {
 	internal const string Id = "local.cs2wire";
 
-	internal const string Version = "1.8.0";
+	internal const string Version = "1.8.1";
 
 	internal const string DisplayName = "EM Community";
 

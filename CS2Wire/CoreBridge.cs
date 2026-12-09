@@ -321,36 +321,85 @@ internal sealed class CoreBridge
 
 	internal TMP_FontAsset Font(bool russian)
 	{
-		TMP_FontAsset Pick(GameObject scope)
+		return PickFont(russian, wantBold: false) ?? TMP_Settings.defaultFontAsset;
+	}
+
+	internal TMP_FontAsset BoldFont(bool russian)
+	{
+		return PickFont(russian, wantBold: true) ?? Font(russian);
+	}
+
+	private TMP_FontAsset PickFont(bool russian, bool wantBold)
+	{
+		static bool IsBoldName(string name)
 		{
-			if (!scope)
-			{
-				return null;
-			}
+			if (string.IsNullOrEmpty(name)) return false;
+			return name.Contains("Bold", StringComparison.OrdinalIgnoreCase)
+				|| name.Contains("Semi", StringComparison.OrdinalIgnoreCase)
+				|| name.Contains("Medium", StringComparison.OrdinalIgnoreCase)
+				|| name.Contains("Heavy", StringComparison.OrdinalIgnoreCase);
+		}
+		bool MatchesCyrillic(TMP_FontAsset f)
+		{
+			return (bool)f && (!russian || f.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false));
+		}
+		TMP_FontAsset ScanScope(GameObject scope, bool strictWeight)
+		{
+			if (!scope) return null;
 			TMP_Text[] texts = scope.GetComponentsInChildren<TMP_Text>(includeInactive: true);
-			if (texts == null)
-			{
-				return null;
-			}
+			if (texts == null) return null;
 			for (int i = 0; i < texts.Length; i++)
 			{
-				TMP_FontAsset candidate = texts[i] ? texts[i].font : null;
-				if ((bool)candidate && (!russian || candidate.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
+				TMP_FontAsset cand = texts[i] ? texts[i].font : null;
+				if (!MatchesCyrillic(cand)) continue;
+				bool isBold = IsBoldName(cand.name);
+				if (!strictWeight || isBold == wantBold)
 				{
-					return candidate;
+					return cand;
 				}
 			}
 			return null;
 		}
-		TMP_FontAsset font = Pick(SidebarRoot)
-			?? Pick(HeaderTop ? HeaderTop.gameObject : null)
-			?? Pick(InboxRoot())
-			?? Pick(MainWindows.Instance ? MainWindows.Instance.gameObject : null);
-		if (font != null)
+		// 1. Strict weight match across iamgri UI scopes (prefers Inter-Regular vs Inter-SemiBold/Bold)
+		TMP_FontAsset found = ScanScope(InboxRoot(), strictWeight: true)
+			?? ScanScope(SidebarRoot, strictWeight: true)
+			?? ScanScope(HeaderTop ? HeaderTop.gameObject : null, strictWeight: true)
+			?? ScanScope(MainWindows.Instance ? MainWindows.Instance.gameObject : null, strictWeight: true);
+		if (found != null)
 		{
-			return font;
+			return found;
 		}
-		return TMP_Settings.defaultFontAsset;
+		// 2. Scan loaded TMP_FontAsset resources (catches Inter-Regular / Inter-SemiBold even before Inbox opens)
+		try
+		{
+			TMP_FontAsset[] allFonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+			if (allFonts != null)
+			{
+				TMP_FontAsset interMatch = null;
+				TMP_FontAsset anyMatch = null;
+				for (int i = 0; i < allFonts.Length; i++)
+				{
+					TMP_FontAsset cand = allFonts[i];
+					if (!MatchesCyrillic(cand)) continue;
+					if (IsBoldName(cand.name) != wantBold) continue;
+					if (cand.name != null && cand.name.Contains("Inter", StringComparison.OrdinalIgnoreCase))
+					{
+						interMatch = cand;
+						break;
+					}
+					anyMatch ??= cand;
+				}
+				if (interMatch != null) return interMatch;
+				if (anyMatch != null) return anyMatch;
+			}
+		}
+		catch
+		{
+		}
+		// 3. Fallback: any Cyrillic-capable font from UI
+		return ScanScope(SidebarRoot, strictWeight: false)
+			?? ScanScope(HeaderTop ? HeaderTop.gameObject : null, strictWeight: false)
+			?? ScanScope(InboxRoot(), strictWeight: false);
 	}
 
 	internal bool CanOpen(CardFigure figure)

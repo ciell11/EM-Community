@@ -8,14 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.8.0-10b981?style=flat-square" alt="Release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.8.1-10b981?style=flat-square" alt="Release"></a>
   <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-1f6feb?style=flat-square" alt="Game"></a>
   <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-6366f1?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
   <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-6effb2?style=flat-square&labelColor=14171d" alt="Languages EN | RU"></a>
 </p>
 
 > [!NOTE]
-> **Release `v1.8.0`:** Redesigned from the ground up with a native `iamgri`-styled **Community** sidebar tab, top header title/eyebrow sync, circular channel & author avatars, and a 3-pane CS2 Media Hub. Tested with `Esports Manager 2026`, `iamgri mod 3.0.0`, `Broadcast HUD 1.3.0`, and `bONE Better 2.0.4`. Back up your save files before updating an active career; if you hit any issue, attach your `BepInEx/LogOutput.log`.
+> **Release `v1.8.1`:** Redesigned from the ground up with a native `iamgri`-styled **Community** sidebar tab, top header title/eyebrow sync, circular channel & author avatars, and a 3-pane CS2 Media Hub (plus v1.8.1 hotfix for opaque backdrop layering, zero `iamgri` font-size jumping, and preserved feed scroll position). Tested with `Esports Manager 2026`, `iamgri mod 3.0.0`, `Broadcast HUD 1.3.0`, and `bONE Better 2.0.4`. Back up your save files before updating an active career; if you hit any issue, attach your `BepInEx/LogOutput.log`.
 
 ---
 
@@ -67,7 +67,7 @@
 ## Installation
 
 1. Install **BepInEx 6 (Unity IL2CPP)** for *Esports Manager 2026*.
-2. Download **`EM-Community-1.8.0.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
+2. Download **`EM-Community-1.8.1.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
    ```text
    Esports Manager 2026/
    └── BepInEx/

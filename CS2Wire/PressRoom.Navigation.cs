@@ -706,6 +706,10 @@ internal sealed partial class PressRoom
 		_channelBatch = 1;
 		_presentedMatches.Clear();
 		_openedBox = null;
+		_feedScrollRect = null;
+		_readerScrollRect = null;
+		_savedFeedScrollY = 0f;
+		_savedReaderScrollY = 0f;
 		_nextChannelsMount = 0f;
 		_sidebarGraceUntil = 0f;
 	}
