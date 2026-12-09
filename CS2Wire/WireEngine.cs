@@ -251,11 +251,11 @@ internal sealed class WireEngine
 		{
 			if (id == "market-fit")
 			{
-				return Plugin.L("Strong move on paper. The AWP role has a clear owner now. Show me their first official.", "Вот это уже замена по делу. В пятёрке одна штатная AWP, роль понятная. Теперь покажите первую официалку.");
+				return Plugin.L("Hell of a move on paper. The AWP role has a clear owner. Show me their first official.", "Еб*ть, вот это уже замена по делу. В пятёрке одна штатная AWP, роль понятная. Теперь покажите первую официалку.");
 			}
 			if (id == "market-crowded")
 			{
-				return Plugin.L("On paper this looks like a real mess. Who gives up the role? Until they answer that, the name alone proves nothing.", "На бумаге пока полный бардак: кто отдаёт роль? Без ответа на этот вопрос громкий ник сам по себе ничего не решает.");
+				return Plugin.L("On paper this is a f***ing mess. Who gives up the role? Until they answer that, the name alone proves nothing.", "На бумаге пока полная хр*нь: кто отдаёт роль? Без ответа на этот вопрос громкий ник сам по себе ничего не решает.");
 			}
 			return category switch
 			{
@@ -320,7 +320,7 @@ internal sealed class WireEngine
 			"Mauisnake" => Plugin.L("Match the roles against the top contenders — that tells you the real ceiling here.", "Сравните распределение ролей с главными фаворитами — так сразу понятен реальный потолок команды."),
 			"striker" => Plugin.L("Worth keeping in the notebook for the season review once a larger sample is in.", "Стоит отложить эту заметку до обзора сезона, когда наберётся дистанция покрупнее."),
 			"chopper" => Plugin.L("On the server it comes down to communication in the tight rounds — we'll see how they handle it next time.", "На сервере всё упирается в коммуникацию в близких раундах — посмотрим, как они справятся в следующей игре."),
-			"KRL" or "NeL" or "harumi" or "Alejandro Gomis" or "DRAFT5" => Plugin.L("Keep an eye on the next official roster sheet — that is where paper plans become reality.", "Следим за ближайшей официальной заявкой — именно там планы на бумаге становятся реальностью."),
+			"KRL" or "NeL" or "harumi" or "Alejandro Gomis" or "DRAFT5" => Plugin.L("Keep an eye on the next official lineup — that is where paper plans become reality.", "Следим за ближайшим официальным составом — именно там планы на бумаге становятся реальностью."),
 			_ => Plugin.L("Worth revisiting once the next official match gives us another point of comparison.", "К этому раскладу стоит вернуться после следующей официалки — будет с чем сравнить."),
 		};
 	}
@@ -995,7 +995,7 @@ internal sealed class WireEngine
 		}
 		if (startGameDate.Year == 2026 && startGameDate.Month == 11 && startGameDate.Day == 17 && num >= 4 && num <= 12)
 		{
-			ArchiveNote("singapore-eligibility", "s1mple", "07.10.2026", Plugin.L("The ruling that opened BC.Game's route to Singapore", "Как BC.Game открыла себе путь на мейджор в Сингапуре"), Plugin.L("Valve allowed the real BC.Game roster with s1mple, Magisk, asap, Senzu and mzinho to qualify through Asia after a regional-assignment question. The ruling changed where the team could qualify. Its results and selection in the current career follow the game's own tournament record.\n\nSource: HLTV, 7 October 2026.", "В реальной сцене Valve разрешила составу BC.Game с s1mple, Magisk, asap, Senzu и mzinho претендовать на приглашение через Азию. Клубу открыли путь через другой регион после вопроса о региональной принадлежности заявки. В этой карьере участие и результаты проверяются по её собственному календарю.\n\nИсточник: HLTV, 7 октября 2026 года."));
+			ArchiveNote("singapore-eligibility", "s1mple", "07.10.2026", Plugin.L("The ruling that opened BC.Game's route to Singapore", "Как BC.Game открыла себе путь на мейджор в Сингапуре"), Plugin.L("Valve allowed the real BC.Game roster with s1mple, Magisk, asap, Senzu and mzinho to qualify through Asia after a regional-assignment question. The ruling changed where the team could qualify. Its results and selection in the current career follow the game's own tournament record.\n\nSource: HLTV, 7 October 2026.", "В реальной сцене Valve разрешила составу BC.Game с s1mple, Magisk, asap, Senzu и mzinho претендовать на приглашение через Азию. Клубу открыли путь через другой регион после вопроса о регионе, за который мог сыграть состав. В этой карьере участие и результаты проверяются по её собственному календарю.\n\nИсточник: HLTV, 7 октября 2026 года."));
 		}
 	}
 
@@ -1108,7 +1108,7 @@ internal sealed class WireEngine
 				bool flag3 = array2.Any(p => p.Id == player.Id);
 				State.Players.TryGetValue(player.Id, out var valueOrDefault);
 				string title = ((flag2 && valueOrDefault?.LoanParent == dataTeam.Id && !flag) ? Plugin.L(player.Nick + " returns from loan to " + dataTeam.Name, player.Nick + " возвращается в " + dataTeam.Name + " из аренды") : (flag ? Plugin.L(dataTeam.Name + " register " + player.Nick + " on loan", dataTeam.Name + " оформляет аренду " + player.Nick) : Plugin.L(player.Nick + " is now registered with " + dataTeam.Name, player.Nick + " теперь в " + dataTeam.Name)));
-				string text2 = (flag3 ? Plugin.L($"The new lineup already lists {player.Nick} as a starter. His registered role is {text}.", player.Nick + " уже в основе. Его роль в профиле — " + text + ".") : Plugin.L(player.Nick + " is on the squad list. The current lineup has yet to use him as a starter.", player.Nick + " добавлен в заявку клуба. Место в стартовой пятёрке за ним пока не закреплено."));
+				string text2 = (flag3 ? Plugin.L($"The new lineup already lists {player.Nick} as a starter. His registered role is {text}.", player.Nick + " уже в основе. Его роль в профиле — " + text + ".") : Plugin.L(player.Nick + " is on the squad list. The current lineup has yet to use him as a starter.", player.Nick + " перешёл в клуб. Место в стартовой пятёрке за ним пока не закреплено."));
 				string text3 = (flag2 ? ReadIncoming(dataTeam, player, array2, flag3) : ((dataTeam2 == null) ? "" : RoleFit(player, dataTeam2, null)));
 				int loanEndDay = (flag && player.Contract != null) ? Plugin.DayOf(player.Contract.EndDate) : -1;
 				string loanEndText = DisplayDate(loanEndDay);
@@ -1122,7 +1122,7 @@ internal sealed class WireEngine
 				{
 					val.Insert(1, ClubFigure(dataTeam2, Plugin.L("Previous club", "Предыдущий клуб")));
 				}
-				Add(new Article(key, _day, Desk.Club, NewsSource.EMTV, title, string.Join("\n\n", new string[3] { text2, text4, text3 }.Where(s => s.Length > 0)), MyClub: true, 6, PendingMail: true, "", "", Outgoing: false, Direct: true, dataTeam.Id, new StoryCard(flag ? Plugin.L("LOAN REGISTERED", "АРЕНДА ОФОРМЛЕНА") : Plugin.L("CLUB REGISTRATION", "НОВАЯ ЗАЯВКА"), player.Nick, (dataTeam2 == null) ? dataTeam.Name : (dataTeam2.Name + " → " + dataTeam.Name), val.ToArray()), "", -1, "HLTV", "record", "", null, new MarketDetails(player.Id, dataTeam2?.Id ?? "", dataTeam.Id, "registered", flag, 0, loanEndDay > 0 ? loanEndDay : -1, dealNote.Fee, "HLTV")));
+				Add(new Article(key, _day, Desk.Club, NewsSource.EMTV, title, string.Join("\n\n", new string[3] { text2, text4, text3 }.Where(s => s.Length > 0)), MyClub: true, 6, PendingMail: true, "", "", Outgoing: false, Direct: true, dataTeam.Id, new StoryCard(flag ? Plugin.L("LOAN REGISTERED", "АРЕНДА ОФОРМЛЕНА") : Plugin.L("CLUB REGISTRATION", "ПОПОЛНЕНИЕ СОСТАВА"), player.Nick, (dataTeam2 == null) ? dataTeam.Name : (dataTeam2.Name + " → " + dataTeam.Name), val.ToArray()), "", -1, "HLTV", "record", "", null, new MarketDetails(player.Id, dataTeam2?.Id ?? "", dataTeam.Id, "registered", flag, 0, loanEndDay > 0 ? loanEndDay : -1, dealNote.Fee, "HLTV")));
 				Plugin.Logger.LogInfo($"EM Community covered club registration ({(flag ? "loan" : "contract")}, {(flag2 ? "incoming" : "outgoing")}).");
 			}
 			State.ClubActions.Remove(dealNote.PlayerId);
@@ -1140,7 +1140,7 @@ internal sealed class WireEngine
 		if (starter && five.Length > 1)
 		{
 			string text = string.Join(", ", five.Where(p => p.Id != player.Id).Select(p => p.Nick));
-			return Plugin.L("The players alongside him on the current team sheet: " + text + ".", "Вместе с ним в сегодняшней основе заявлены " + text + ".");
+			return Plugin.L("The players alongside him on the current team sheet: " + text + ".", "В основе вместе с ним играют " + text + ".");
 		}
 		if (five.Length >= 5)
 		{
@@ -1169,7 +1169,7 @@ internal sealed class WireEngine
 			string title = ((byRoleAndTeam == null) ? Plugin.L(dataTeam2.Name + " are between coaches", dataTeam2.Name + " осталась без тренера") : Plugin.L(staffSnapshot.Nick + " takes the coaching role at " + dataTeam2.Name, staffSnapshot.Nick + " возглавил тренерский штаб " + dataTeam2.Name));
 			bool hasPrevious = staffSnapshot3.Id.Length > 0;
 			bool hasCurrent = byRoleAndTeam != null;
-			string text3 = ((!hasPrevious) ? Plugin.L(staffSnapshot.Nick + " fills the vacant coaching role.", staffSnapshot.Nick + " занял вакантную должность.") : ((!hasCurrent) ? Plugin.L(staffSnapshot3.Nick + " is no longer registered as coach. The role is currently vacant.", staffSnapshot3.Nick + " больше не указан тренером клуба. На момент публикации должность вакантна.") : Plugin.L(staffSnapshot.Nick + " replaces " + staffSnapshot3.Nick + " in the club's coaching registration.", $"В заявке {dataTeam2.Name} главным тренером теперь значится {staffSnapshot.Nick}. До него эту должность занимал {staffSnapshot3.Nick}.")));
+			string text3 = ((!hasPrevious) ? Plugin.L(staffSnapshot.Nick + " fills the vacant coaching role.", staffSnapshot.Nick + " занял вакантную должность.") : ((!hasCurrent) ? Plugin.L(staffSnapshot3.Nick + " is no longer registered as coach. The role is currently vacant.", staffSnapshot3.Nick + " больше не указан тренером клуба. На момент публикации должность вакантна.") : Plugin.L(staffSnapshot.Nick + " replaces " + staffSnapshot3.Nick + " in the club's coaching registration.", $"В {dataTeam2.Name} новым главным тренером стал {staffSnapshot.Nick}. До него эту должность занимал {staffSnapshot3.Nick}.")));
 			Il2CppSystem.Collections.Generic.List<bool> recentSeriesResults = dataTeam2.RecentSeriesResults;
 			int num2 = Math.Min(5, recentSeriesResults?.Count ?? 0);
 			int num3 = 0;
@@ -1192,7 +1192,7 @@ internal sealed class WireEngine
 				val2.Add(new CardFigure($"{num3}–{num2 - num3}", Plugin.L("Recent series", "Последние серии")));
 				text3 += Plugin.L($"\n\nThe team went {num3}–{num2 - num3} in the last {num2} series. Those results were recorded around the appointment and are context for the transition.", $"\n\nРезультат за последние {num2} серий — {num3}–{num2 - num3}. Это контекст смены штаба. О работе нового тренера судить пока рано.");
 			}
-			text3 += Plugin.L("\n\nThe playing lineup in today's registration: " + Names(dataTeam2.MainSquad) + ". The next useful comparison is the first series under the new staff setup.", "\n\nУ перехода штаба есть точка отсчёта: сейчас за клуб выходят " + Names(dataTeam2.MainSquad) + ". С этой заявкой можно будет сравнить первую серию после перестановки.");
+			text3 += Plugin.L("\n\nThe playing lineup in today's registration: " + Names(dataTeam2.MainSquad) + ". The next useful comparison is the first series under the new staff setup.", "\n\nУ перехода штаба есть точка отсчёта: сейчас за клуб выходят " + Names(dataTeam2.MainSquad) + ". В первой серии под новым тренером будет видно, изменится ли пятёрка.");
 			Add(new Article($"coach:{text2}:{_day}", _day, Desk.Lineup, NewsSource.EMTV, title, text3, myClub, 4, PendingMail: false, "", "", Outgoing: false, Direct: false, text2, new StoryCard(Plugin.L("COACHING CHANGE", "ПЕРЕМЕНЫ В ШТАБЕ"), staffSnapshot4.Nick, dataTeam2.Name, val2.ToArray()), "", -1, "", "record"));
 		}
 		State.Coaches = val;
@@ -1743,7 +1743,7 @@ internal sealed class WireEngine
 		}
 		if (player.IsIGL && dataPlayer != null)
 		{
-			return Plugin.L($"{dataPlayer.Nick} is the current IGL at {buyer.Name}. {player.Nick}'s history as a caller makes the first lineup worth checking: captaincy does not travel with the deal.", $"За коллы в {buyer.Name} сейчас отвечает {dataPlayer.Nick}. У {player.Nick} тоже есть опыт IGL. Фамилия в заявке ответит, кто играет, а отметка IGL — кому доверили коллы.");
+			return Plugin.L($"{dataPlayer.Nick} is the current IGL at {buyer.Name}. {player.Nick}'s history as a caller makes the first lineup worth checking: captaincy does not travel with the deal.", $"За коллы в {buyer.Name} сейчас отвечает {dataPlayer.Nick}. У {player.Nick} тоже есть опыт IGL. По первой пятёрке станет ясно, кто играет и кому доверили коллы.");
 		}
 		if (IsAwper(player.MainRole))
 		{
@@ -1897,7 +1897,7 @@ internal sealed class WireEngine
 		string nick = dataPlayer.Nick;
 		string text = dataTeam2?.Name ?? Plugin.L("Free agency", "Свободные агенты");
 		string title = (useLoan ? Plugin.L(dataTeam.Name + " brings in " + nick + " on loan", dataTeam.Name + " арендует " + nick) : Plugin.L(dataTeam.Name + " signs " + nick, dataTeam.Name + " подписывает " + nick));
-		string text2 = Plugin.L($"{nick} is registered at {dataTeam.Name} in this career. Previous registration: {text}.", $"{nick} зарегистрирован в {dataTeam.Name} в этой карьере. Предыдущая заявка — {text}.");
+		string text2 = Plugin.L($"{nick} is registered at {dataTeam.Name} in this career. Previous registration: {text}.", $"{nick} зарегистрирован в {dataTeam.Name} в этой карьере. Прежний клуб — {text}.");
 		int loanEndDay = (useLoan && dataPlayer.Contract != null) ? Plugin.DayOf(dataPlayer.Contract.EndDate) : -1;
 		string loanEndText = DisplayDate(loanEndDay);
 		if (useLoan && loanEndText.Length > 0)
@@ -2048,7 +2048,7 @@ internal sealed class WireEngine
 			string title = (flag3 ? Plugin.L(dataTeam2.Name + " register " + dataPlayer.Nick + " on loan", dataTeam2.Name + " зарегистрировала " + dataPlayer.Nick + " в аренде") : (flag ? Plugin.L(dataPlayer.Nick + " lands at " + dataTeam2.Name, dataPlayer.Nick + " теперь в " + dataTeam2.Name) : (flag2 ? Plugin.L(dataPlayer.Nick + " stays after signing a new contract", dataPlayer.Nick + " остаётся после подписания нового контракта") : ((dataTeam2 == null && !dataPlayer.Retired) ? Plugin.L(dataPlayer.Nick + " enters free agency", dataPlayer.Nick + " вышел на рынок свободных агентов") : (dataPlayer.Retired ? Plugin.L(dataPlayer.Nick + " retires", dataPlayer.Nick + " завершил карьеру") : Plugin.L(dataPlayer.Nick + " stays with " + dataTeam.Name + " after talks", dataPlayer.Nick + " остаётся в " + dataTeam.Name + " после переговоров"))))));
 			string openedDate = DisplayDate(story.Opened);
 			string text = Plugin.L($"The initial report by {story.Voice} appeared {_day - story.Opened} days ago.", openedDate.Length > 0 ? $"Первым о сделке сообщил {story.Voice} ({openedDate})." : $"Первым о сделке сообщил {story.Voice}.");
-			string text2 = ((!flag) ? (flag2 ? Plugin.L(dataTeam.Name + " and " + dataPlayer.Nick + " are now working under a new contract. The player is still in the club's registration.", dataTeam.Name + " сохранила " + dataPlayer.Nick + ". В карьере уже зарегистрирован новый контракт с прежним клубом.") : (dataPlayer.Retired ? Plugin.L("The player has retired.", "Игрок завершил карьеру.") : ((dataTeam2 == null) ? Plugin.L("Their current registration is free agency. No new club is confirmed.", "Сейчас у игрока статус свободного агента. Нового клуба пока нет.") : Plugin.L("The player remains with " + dataTeam.Name + ".", "Игрок по-прежнему числится в " + dataTeam.Name + ".")))) : ((dataTeam2.Id == story.To || story.To.Length == 0) ? Plugin.L(dataTeam.Name + " → " + dataTeam2.Name + ". The new registration is in the career database.", dataTeam.Name + " → " + dataTeam2.Name + ". Переход уже отражён в заявке клуба.") : Plugin.L($"The first lead was {TeamName(story.To)}. The signed player is now registered with {dataTeam2.Name}.", $"В первом сообщении фигурировала {TeamName(story.To)}. По факту игрок зарегистрирован за {dataTeam2.Name}.")));
+			string text2 = ((!flag) ? (flag2 ? Plugin.L(dataTeam.Name + " and " + dataPlayer.Nick + " are now working under a new contract. The player is still in the club's registration.", dataTeam.Name + " сохранила " + dataPlayer.Nick + ". В карьере уже зарегистрирован новый контракт с прежним клубом.") : (dataPlayer.Retired ? Plugin.L("The player has retired.", "Игрок завершил карьеру.") : ((dataTeam2 == null) ? Plugin.L("Their current registration is free agency. No new club is confirmed.", "Сейчас у игрока статус свободного агента. Нового клуба пока нет.") : Plugin.L("The player remains with " + dataTeam.Name + ".", "Игрок по-прежнему числится в " + dataTeam.Name + ".")))) : ((dataTeam2.Id == story.To || story.To.Length == 0) ? Plugin.L(dataTeam.Name + " → " + dataTeam2.Name + ". The new registration is in the career database.", dataTeam.Name + " → " + dataTeam2.Name + ". Игрок уже в новом составе.") : Plugin.L($"The first lead was {TeamName(story.To)}. The signed player is now registered with {dataTeam2.Name}.", $"В первом сообщении фигурировала {TeamName(story.To)}. По факту игрок зарегистрирован за {dataTeam2.Name}.")));
 			if (flag3)
 			{
 				text2 = Plugin.L($"{dataPlayer.Nick} can now play for {dataTeam2.Name} under the loan. {dataTeam.Name} retains the parent contract.", $"{dataPlayer.Nick} уже может играть за {dataTeam2.Name} на правах аренды. Основной контракт остаётся у {dataTeam.Name}.");
@@ -2156,13 +2156,13 @@ internal sealed class WireEngine
 			};
 			(string item, string item2) = text5 switch
 			{
-				"loan-agreed" => (Plugin.L(dataTeam3.Name + " agree a loan for " + dataPlayer2.Nick, dataTeam3.Name + " договорилась об аренде " + dataPlayer2.Nick), Plugin.L(dataTeam4.Name + " and " + dataTeam3.Name + " have agreed a temporary move. The agreement is awaiting registration.", $"{dataTeam4.Name} отдаёт {dataPlayer2.Nick} в аренду в {dataTeam3.Name}. Условия согласованы, регистрация пока у {dataTeam4.Name}.")),
+				"loan-agreed" => (Plugin.L(dataTeam3.Name + " agree a loan for " + dataPlayer2.Nick, dataTeam3.Name + " договорилась об аренде " + dataPlayer2.Nick), Plugin.L(dataTeam4.Name + " and " + dataTeam3.Name + " have agreed a temporary move. The agreement is awaiting the start date.", $"{dataTeam4.Name} отдаёт {dataPlayer2.Nick} в аренду в {dataTeam3.Name}. Условия согласованы, игрок пока остаётся в {dataTeam4.Name}.")),
 				"loan-listed" => (Plugin.L(dataTeam4.Name + " makes " + dataPlayer2.Nick + " available on loan", dataTeam4.Name + " готова отдать " + dataPlayer2.Nick + " в аренду"), Plugin.L("The club has listed the player for a temporary move. The market lists no active bidder.", "Клуб указал аренду в трансферном листе. Открытых переговоров с конкретной командой пока нет.")),
-				"race" => (Plugin.L("Two clubs have moved for " + dataPlayer2.Nick, "Два клуба вышли на " + dataPlayer2.Nick), Plugin.L($"{dataTeam3.Name} and {dataTeam5.Name} both have active approaches to {dataTeam4.Name}. The player is still registered with {dataTeam4.Name}.", $"{dataTeam3.Name} и {dataTeam5.Name} параллельно ведут переговоры с {dataTeam4.Name}. Игрок пока остаётся в заявке своего клуба.")),
+				"race" => (Plugin.L("Two clubs have moved for " + dataPlayer2.Nick, "Два клуба вышли на " + dataPlayer2.Nick), Plugin.L($"{dataTeam3.Name} and {dataTeam5.Name} both have active approaches to {dataTeam4.Name}. The player is still registered with {dataTeam4.Name}.", $"{dataTeam3.Name} и {dataTeam5.Name} параллельно ведут переговоры с {dataTeam4.Name}. Игрок пока остаётся в своём клубе.")),
 				"loan" => (Plugin.L(dataTeam3.Name + " pursues a loan for " + dataPlayer2.Nick, dataTeam3.Name + " обсуждает аренду " + dataPlayer2.Nick), Plugin.L("The file lists a loan from " + dataTeam4.Name + ", which would leave the parent contract in place. No new registration yet.", "В сделке с " + dataTeam4.Name + " фигурирует аренда. Основной контракт останется у клуба, пока аренда действует.")),
-				"agreed" => (Plugin.L($"{dataTeam4.Name} and {dataTeam3.Name} agree {dataPlayer2.Nick} deal", $"{dataTeam4.Name} и {dataTeam3.Name} договорились о переходе {dataPlayer2.Nick}"), Plugin.L($"The clubs have agreed the move. {dataPlayer2.Nick} will appear in the new roster once the registration is updated. For now the player still represents {dataTeam4.Name}.", $"Клубы согласовали сделку. Пока {dataPlayer2.Nick} остаётся в заявке {dataTeam4.Name}. Переход будет подтверждён, когда игрок появится в заявке {dataTeam3.Name}.")),
+				"agreed" => (Plugin.L($"{dataTeam4.Name} and {dataTeam3.Name} agree {dataPlayer2.Nick} deal", $"{dataTeam4.Name} и {dataTeam3.Name} договорились о переходе {dataPlayer2.Nick}"), Plugin.L($"The clubs have agreed the move. {dataPlayer2.Nick} will appear in the new roster once the registration is updated. For now the player still represents {dataTeam4.Name}.", $"Клубы согласовали сделку. Пока {dataPlayer2.Nick} остаётся в {dataTeam4.Name}. Игрок присоединится к {dataTeam3.Name}, когда сделка вступит в силу.")),
 				"listed" => (Plugin.L(dataPlayer2.Nick + " is on the market", dataPlayer2.Nick + " выставлен на трансфер"), Plugin.L(dataTeam4.Name + " listed " + dataPlayer2.Nick + ". There is no confirmed buyer in the current record.", dataTeam4.Name + " внесла " + dataPlayer2.Nick + " в трансферный список. В данных пока нет подтверждённого покупателя.")),
-				_ => (Plugin.L(dataTeam3.Name + " makes an approach for " + dataPlayer2.Nick, dataTeam3.Name + " вышла на " + dataPlayer2.Nick), Plugin.L($"{dataTeam4.Name} and {dataTeam3.Name} are in talks. The current roster still lists the player with {dataTeam4.Name}.", $"{dataTeam4.Name} и {dataTeam3.Name} ведут переговоры. По действующей заявке игрок всё ещё у {dataTeam4.Name}.")),
+				_ => (Plugin.L(dataTeam3.Name + " makes an approach for " + dataPlayer2.Nick, dataTeam3.Name + " вышла на " + dataPlayer2.Nick), Plugin.L($"{dataTeam4.Name} and {dataTeam3.Name} are in talks. The current roster still lists the player with {dataTeam4.Name}.", $"{dataTeam4.Name} и {dataTeam3.Name} ведут переговоры. Игрок пока остаётся в {dataTeam4.Name}.")),
 			};
 			List<CardFigure> val6 = new List<CardFigure>
 			{
@@ -2222,7 +2222,7 @@ internal sealed class WireEngine
 		if (flag)
 		{
 			title = Plugin.L(buyer.Name + " reaches an agreement over " + player.Nick, buyer.Name + " согласовала сделку по " + player.Nick);
-			text4 = Plugin.L("The move has entered the agreed list. The existing registration still stands until the transfer takes effect.", "Сделка появилась в списке согласованных. До регистрации перехода действует прежняя заявка.");
+			text4 = Plugin.L("The move has entered the agreed list. The existing registration still stands until the transfer takes effect.", "Сделка появилась в списке согласованных. До вступления сделки в силу игрок остаётся в прежнем клубе.");
 			evidence = "agreement";
 		}
 		else if (flag2)
@@ -2246,7 +2246,7 @@ internal sealed class WireEngine
 		if (marketLead3.Loan && marketLead3.Stage == "agreed" && (flag || flag2))
 		{
 			title = Plugin.L(buyer.Name + " agree " + player.Nick + "'s loan", buyer.Name + " согласовала аренду " + player.Nick);
-			text4 = Plugin.L($"The loan is agreed. {player.Nick} remains registered to {origin.Name} until it starts.", $"Стороны согласовали аренду. До её начала {player.Nick} остаётся в заявке {origin.Name}.");
+			text4 = Plugin.L($"The loan is agreed. {player.Nick} remains registered to {origin.Name} until it starts.", $"Стороны согласовали аренду. До её начала {player.Nick} остаётся в {origin.Name}.");
 			evidence = "agreement";
 		}
 		if (marketLead3.Loan && marketLead3.Stage != "agreed" && flag2 && story.Loan)
@@ -2374,7 +2374,7 @@ internal sealed class WireEngine
 			}
 			if (array.Length == 5)
 			{
-				Note("OverDrive", "insider", Plugin.L("Where is the fifth slot for " + nick + "?", "Чьё место освободится для " + nick + "?"), Plugin.L(text + " already have " + Names(buyer.MainSquad) + ". Swapping a name on a sheet is easy. The harder part is deciding who keeps their spots and who plays off the new arrival.", $"У {text} уже играют {Names(buyer.MainSquad)}. Вписать ник в заявку — лёгкая часть. Сложнее решить, кому сохранять привычные позиции, а кому подстраиваться под новичка."));
+				Note("OverDrive", "insider", Plugin.L("Where is the fifth slot for " + nick + "?", "Чьё место освободится для " + nick + "?"), Plugin.L(text + " already have " + Names(buyer.MainSquad) + ". Swapping a name on a sheet is easy. The harder part is deciding who keeps their spots and who plays off the new arrival.", $"У {text} уже играют {Names(buyer.MainSquad)}. Объявить новичка — лёгкая часть. Сложнее решить, кому сохранять привычные позиции, а кому подстраиваться под новичка."));
 			}
 			if (dataPlayer2 != null && IsAwper(player.MainRole))
 			{
@@ -2398,7 +2398,7 @@ internal sealed class WireEngine
 			}
 			if (file.Status == "agreed")
 			{
-				Note("RETAKE NEWS", "media", Plugin.L(nick + " and the lineup to check next", "В какой заявке искать " + nick + " после сделки"), Plugin.L($"The agreement is in the career file. Until the registration changes, {name} still list the player. The first {text} match sheet after the update will show whether he starts.", $"Соглашение есть в карьере. Пока регистрация прежняя, {nick} остаётся в заявке {name}. По первому матчу {text} после оформления будет видно, дали ли ему место в основе."));
+				Note("RETAKE NEWS", "media", Plugin.L(nick + " and the lineup to check next", "Где сыграет " + nick + " после сделки"), Plugin.L($"The agreement is in the career file. Until the registration changes, {name} still list the player. The first {text} match sheet after the update will show whether he starts.", $"Клубы согласовали условия. {nick} пока остаётся в {name}. По первому матчу {text} после оформления будет видно, дали ли ему место в основе."));
 			}
 			Note("YNk", "analyst", Plugin.L($"Which duties can {nick} take over at {text}?", "Что " + nick + " может взять на себя в " + text), RoleFit(player, origin, buyer) + "\n\n" + Plugin.L("The role field is only a starting point. I'd use the first series to check the opening pairs and the sites he covers on CT.", "Роль в профиле даёт общую картину. По первой серии я бы посмотрел, в паре с кем он выходит на открытие и какой плэнт держит за CT."));
 		}
@@ -2947,7 +2947,7 @@ internal sealed class WireEngine
 		{
 			"loan" => (Plugin.L("LOAN CLOCK", "СРОК АРЕНДЫ"), Plugin.L(item.Nick + " · approaching the loan deadline", item.Nick + " · когда заканчивается аренда"), Plugin.L($"{item.Nick} plays for {item2.Name}, on loan from {TeamName(item.Contract.LoanParentTeamId)}. The current deal has {item4} days left. Any extension still needs an agreement.", $"{item.Nick} играет за {item2.Name} на правах аренды из {TeamName(item.Contract.LoanParentTeamId)}. По действующей записи осталось {item4} дн. Продление потребует новой договорённости."), Plugin.L("Days left", "Дней до конца аренды")),
 			"expiry" => (Plugin.L("CONTRACT WATCH", "КОНТРАКТ"), Plugin.L(item2.Name + " are approaching a deadline over " + item.Nick, item2.Name + " подходит к дедлайну по " + item.Nick), Plugin.L($"{item.Nick} is still in the active five. The current contract expires in {item4} days. Here is the squad today: {Names(item2.MainSquad)}.", $"{item.Nick} играет в основе, а его действующий контракт истекает через {item4} дн. Сейчас пятёрка выглядит так: {Names(item2.MainSquad)}."), Plugin.L("Days under contract", "Дней по контракту")),
-			"bench" => (Plugin.L("BENCH WATCH", "ВНЕ ОСНОВЫ"), Plugin.L("A month out of the five for " + item.Nick, item.Nick + " больше месяца вне основы"), Plugin.L($"The roster records {item4} days on the bench at {item2.Name}. At {item.Age}, the question is whether there will be a route back into this five: {Names(item2.MainSquad)}.", $"По заявке {item2.Name} игрок сидит в запасе уже {item4} дн. Ему {item.Age}. Ближайший вопрос по составу — появится ли для него место в пятёрке: {Names(item2.MainSquad)}."), Plugin.L("Days benched", "Дней в запасе")),
+			"bench" => (Plugin.L("BENCH WATCH", "ВНЕ ОСНОВЫ"), Plugin.L("A month out of the five for " + item.Nick, item.Nick + " больше месяца вне основы"), Plugin.L($"The roster records {item4} days on the bench at {item2.Name}. At {item.Age}, the question is whether there will be a route back into this five: {Names(item2.MainSquad)}.", $"В {item2.Name} игрок вне основы уже {item4} дн. Ему {RuYears(item.Age)}. Ближайший вопрос по составу — появится ли для него место в пятёрке: {Names(item2.MainSquad)}."), Plugin.L("Days benched", "Дней в запасе")),
 			_ => (Plugin.L("ACADEMY CALL-UP", "ИЗ АКАДЕМИИ"), Plugin.L(item.Nick + " gets a spot in the " + item2.Name + " five", item.Nick + " поднялся в основу " + item2.Name), Plugin.L($"The academy graduate enters the starting lineup at {item4}. Compare the new five: {Names(item2.MainSquad)}.", $"Игрок академии попал в стартовую пятёрку в {RuYears(item4)}. Вот как теперь выглядит основа: {Names(item2.MainSquad)}."), Plugin.L("Age", "Возраст")),
 		};
 		Add(new Article($"scout:{item.Id}:{_day}", _day, Desk.Community, NewsSource.CS2News, item6, item7, item2.Id == Club, 3, PendingMail: true, (text3 == "RETAKE NEWS") ? "media" : ((text3 == "OverDrive" || text3 == "harumi") ? "insider" : "analyst"), text3, Outgoing: false, Direct: false, item2.Id, new StoryCard(item5, item.Nick, item2.Name, new CardFigure[3]
@@ -3579,7 +3579,7 @@ internal sealed class WireEngine
 			string text3 = string.Join(", ", array2.Select(p => p.Nick));
 			string text4 = string.Join(", ", Ids(dataTeam.FullSquad).Except(array2.Select(p => p.Id)).Select(id => DataBase<DataPlayers, DataPlayer>.Get(id)?.Nick).Where(nick => !string.IsNullOrEmpty(nick)));
 			string text5 = ((ranking == null || ranking.Count <= 0) ? null : ranking[0]?.Name);
-			string text6 = Plugin.L($"The team sheet for {ClubName} lists {text3}.", $"В заявке {ClubName} на сегодня: {text3}.");
+			string text6 = Plugin.L($"The team sheet for {ClubName} lists {text3}.", $"В основе {ClubName}: {text3}.");
 			if (text4.Length > 0)
 			{
 				text6 += Plugin.L(" The bench lists " + text4 + ".", " В резерве " + text4 + ".");
@@ -3588,7 +3588,7 @@ internal sealed class WireEngine
 			{
 				text6 += Plugin.L("\n\n" + text5 + " lead the current world ranking.", "\n\nВ текущем мировом рейтинге лидирует " + text5 + ".");
 			}
-			Add(new Article("community:opening", day, Desk.Community, NewsSource.CS2News, Plugin.L("The " + ClubName + " team sheet", ClubName + " · первая пятёрка"), text6, MyClub: true, 4, PendingMail: true, "", "", Outgoing: false, Direct: false, dataTeam.Id, new StoryCard(Plugin.L("EM Community  /  TEAM SHEET", "EM Community  /  ЗАЯВКА КЛУБА"), dataTeam.Name, Plugin.L("Current starters", "Кто выходит в основе"), array2.Select(p => PlayerFigure(p, p.IsIGL ? "IGL" : RoleName(p.MainRole))).ToArray())));
+			Add(new Article("community:opening", day, Desk.Community, NewsSource.CS2News, Plugin.L("The " + ClubName + " team sheet", ClubName + " · первая пятёрка"), text6, MyClub: true, 4, PendingMail: true, "", "", Outgoing: false, Direct: false, dataTeam.Id, new StoryCard(Plugin.L("EM Community  /  TEAM SHEET", "EM Community  /  СТАРТОВАЯ ПЯТЁРКА"), dataTeam.Name, Plugin.L("Current starters", "Кто выходит в основе"), array2.Select(p => PlayerFigure(p, p.IsIGL ? "IGL" : RoleName(p.MainRole))).ToArray())));
 			State.CommunityIntroduced = true;
 		}
 		if (!State.ProfileIntroduced && !State.Feed.Any(a => a.Key == "community:opening" && a.Day == day))
@@ -3648,7 +3648,7 @@ internal sealed class WireEngine
 			if (playerSnapshot3 != null && !playerSnapshot3.WantsMove && playerSnapshot2.WantsMove)
 			{
 				string text3 = (playerSnapshot2.Main ? Plugin.L("first team", "основа") : Plugin.L("bench", "скамейка"));
-				string body = Plugin.L($"{playerSnapshot2.Name} has asked {team.Name} for a move. The player is still registered with the club.\n\nRoster file\nAge: {playerSnapshot2.Age}\nCurrent status: {text3}\n\nThe request opens the story. A destination or deal has yet to be confirmed.", $"{playerSnapshot2.Name} запросил переход из {team.Name}. Игрок всё ещё числится в заявке клуба.\n\nДосье игрока\nВозраст: {playerSnapshot2.Age}\nМесто в составе: {text3}\n\nЗапрос подан. Куда может перейти игрок и на каких условиях, пока неизвестно.");
+				string body = Plugin.L($"{playerSnapshot2.Name} has asked {team.Name} for a move. The player is still registered with the club.\n\nRoster file\nAge: {playerSnapshot2.Age}\nCurrent status: {text3}\n\nThe request opens the story. A destination or deal has yet to be confirmed.", $"{playerSnapshot2.Name} запросил переход из {team.Name}. Игрок всё ещё остаётся в клубе.\n\nДосье игрока\nВозраст: {playerSnapshot2.Age}\nМесто в составе: {text3}\n\nЗапрос подан. Куда может перейти игрок и на каких условиях, пока неизвестно.");
 				Add(new Article($"request:{text2}:{_day}", _day, Desk.Lineup, NewsSource.CS2News, Plugin.L(playerSnapshot2.Name + " asks to leave " + team.Name, playerSnapshot2.Name + " запросил трансфер из " + team.Name), body, id == Club, 3, PendingMail: false, "", "", Outgoing: false, Direct: false, id, new StoryCard(Plugin.L("MARKET WATCH", "ТРАНСФЕРНЫЙ РЫНОК"), playerSnapshot2.Name, team.Name, new CardFigure[2]
 				{
 					new CardFigure(playerSnapshot2.Name, text3, text2),
@@ -3659,7 +3659,7 @@ internal sealed class WireEngine
 			if (playerSnapshot3 == null)
 			{
 				PlayerSnapshot valueOrDefault = State.Players.GetValueOrDefault(text2);
-				text4 = ((valueOrDefault?.LoanParent == team.Id && string.IsNullOrEmpty(playerSnapshot2.LoanParent)) ? Plugin.L("returns from a loan at " + valueOrDefault.Club, "вернулся из аренды в " + valueOrDefault.Club) : ((!string.IsNullOrEmpty(playerSnapshot2.LoanParent)) ? Plugin.L("joins on loan from " + TeamName(playerSnapshot2.LoanParent), "переходит в аренду из " + TeamName(playerSnapshot2.LoanParent)) : ((valueOrDefault != null && valueOrDefault.Club.Length > 0) ? Plugin.L("joins from " + valueOrDefault.Club, "приходит из " + valueOrDefault.Club) : Plugin.L("joins the roster", "добавлен в заявку"))));
+				text4 = ((valueOrDefault?.LoanParent == team.Id && string.IsNullOrEmpty(playerSnapshot2.LoanParent)) ? Plugin.L("returns from a loan at " + valueOrDefault.Club, "вернулся из аренды в " + valueOrDefault.Club) : ((!string.IsNullOrEmpty(playerSnapshot2.LoanParent)) ? Plugin.L("joins on loan from " + TeamName(playerSnapshot2.LoanParent), "переходит в аренду из " + TeamName(playerSnapshot2.LoanParent)) : ((valueOrDefault != null && valueOrDefault.Club.Length > 0) ? Plugin.L("joins from " + valueOrDefault.Club, "приходит из " + valueOrDefault.Club) : (playerSnapshot2.Main ? Plugin.L("joins the starting five", "входит в основу") : Plugin.L("joins the bench", "пополняет запас")))));
 			}
 			else if (playerSnapshot2.Main != playerSnapshot3.Main)
 			{
@@ -3707,7 +3707,7 @@ internal sealed class WireEngine
 		KeyValuePair<string, PlayerSnapshot>[] array2 = old.Where(p => p.Value.Main && (!now.TryGetValue(p.Key, out var curr) || !curr.Main)).ToArray();
 		bool flag = array.Length != 0 || array2.Length != 0;
 		string[] array3 = now.Where(p => p.Value.Main && old.TryGetValue(p.Key, out var prev) && prev.Main).Select(p => p.Value.Name).ToArray();
-		string title = ((array.Length == 1 && array2.Length == 1) ? Plugin.L($"{array[0].Value.Name} replaces {array2[0].Value.Name} in {team.Name}'s five", $"{array[0].Value.Name} занимает место {array2[0].Value.Name} в основе {team.Name}") : ((val.Count == 1) ? (team.Name + " · " + val2[0]) : ((array.Length != 0) ? Plugin.L(team.Name + " brings " + string.Join(", ", array.Select(p => p.Value.Name)) + " into the five", team.Name + " вводит в основу " + string.Join(", ", array.Select(p => p.Value.Name))) : Plugin.L(team.Name + " adjusts its roster", team.Name + " меняет заявку состава"))));
+		string title = ((array.Length == 1 && array2.Length == 1) ? Plugin.L($"{array[0].Value.Name} replaces {array2[0].Value.Name} in {team.Name}'s five", $"{array[0].Value.Name} занимает место {array2[0].Value.Name} в основе {team.Name}") : ((val.Count == 1) ? (team.Name + " · " + val2[0]) : ((array.Length != 0) ? Plugin.L(team.Name + " brings " + string.Join(", ", array.Select(p => p.Value.Name)) + " into the five", team.Name + " вводит в основу " + string.Join(", ", array.Select(p => p.Value.Name))) : Plugin.L(team.Name + " adjusts its roster", team.Name + " меняет состав"))));
 		List<string> val3 = new List<string> { string.Join("\n", val) };
 		PlayerSnapshot playerSnapshot6 = now.Values.FirstOrDefault(p => p.Main && p.Captain);
 		PlayerSnapshot playerSnapshot7 = old.Values.FirstOrDefault(p => p.Main && p.Captain);
@@ -3723,7 +3723,7 @@ internal sealed class WireEngine
 		{
 			PlayerSnapshot value = array[0].Value;
 			PlayerSnapshot value2 = array2[0].Value;
-			val3.Add((value.Role == value2.Role) ? Plugin.L("Both profiles list " + value.Role + ". The squad keeps the same role on the sheet, with its first match showing how the positions change.", "В обоих профилях указано " + value.Role + ". Роль в заявке сохранилась, а кто заберёт конкретные позиции, покажет первый матч.") : Plugin.L($"{value2.Name} was listed as {value2.Role}; {value.Name} is listed as {value.Role}. That changes the role balance before the next match.", $"У {value2.Name} в профиле стояло {value2.Role}, у {value.Name} — {value.Role}. Баланс ролей в заявке изменился перед следующим матчем."));
+			val3.Add((value.Role == value2.Role) ? Plugin.L("Both profiles list " + value.Role + ". The squad keeps the same role on the sheet, with its first match showing how the positions change.", "В обоих профилях указано " + value.Role + ". Роль в составе сохранилась, а кто заберёт конкретные позиции, покажет первый матч.") : Plugin.L($"{value2.Name} was listed as {value2.Role}; {value.Name} is listed as {value.Role}. That changes the role balance before the next match.", $"У {value2.Name} в профиле стояло {value2.Role}, у {value.Name} — {value.Role}. Баланс ролей в составе изменился перед следующим матчем."));
 		}
 		if (array3.Length != 0 && flag)
 		{
@@ -3785,7 +3785,7 @@ internal sealed class WireEngine
 			if (byRoleAndTeam != null)
 			{
 				string coachName = StaffDisplayName(byRoleAndTeam, Plugin.L("Coach", "Тренер"));
-				Add(new Article($"notebook:{id}:{_day}", _day, Desk.Club, NewsSource.CS2News, Plugin.L("Training notes after the reshuffle", "После перестановки · записка тренера"), Plugin.L($"I have updated the team sheet.\n\n{string.Join("\n", val)}\n\nThe next practice is planned around {text8}.", $"Обновил заявку к тренировке.\n\n{string.Join("\n", val)}\n\nБлижайшую тренировку планирую с пятёркой {text8}."), MyClub: true, 0, PendingMail: true, "coach", byRoleAndTeam.Id, Outgoing: false, Direct: false, id, Thread: $"lineup:{id}:{_day}", Card: new StoryCard(Plugin.L("TEAM NOTEBOOK", "ЗАПИСКА ТРЕНЕРА"), coachName, team.Name, new CardFigure[1]
+				Add(new Article($"notebook:{id}:{_day}", _day, Desk.Club, NewsSource.CS2News, Plugin.L("Training notes after the reshuffle", "После перестановки · записка тренера"), Plugin.L($"I have updated the team sheet.\n\n{string.Join("\n", val)}\n\nThe next practice is planned around {text8}.", $"Обновил состав на тренировку.\n\n{string.Join("\n", val)}\n\nБлижайшую тренировку планирую с пятёркой {text8}."), MyClub: true, 0, PendingMail: true, "coach", byRoleAndTeam.Id, Outgoing: false, Direct: false, id, Thread: $"lineup:{id}:{_day}", Card: new StoryCard(Plugin.L("TEAM NOTEBOOK", "ЗАПИСКА ТРЕНЕРА"), coachName, team.Name, new CardFigure[1]
 				{
 					new CardFigure(coachName, Plugin.L("Coach", "Тренер"), byRoleAndTeam.Id, "coach")
 				})));
