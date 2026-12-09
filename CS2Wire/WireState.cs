@@ -45,6 +45,10 @@ internal sealed class WireState
 
 	public List<Article> Feed { get; set; } = new List<Article>();
 
+	public bool ChannelsIntroduced { get; set; }
+
+	public HashSet<string> ChannelReadKeys { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
 	public Dictionary<string, PlayerSnapshot> Players { get; set; } = new Dictionary<string, PlayerSnapshot>();
 
 	internal void Normalize()
@@ -60,6 +64,7 @@ internal sealed class WireState
 		CoveredTeams ??= new List<string>();
 		Ranks ??= new Dictionary<string, int>();
 		Feed ??= new List<Article>();
+		ChannelReadKeys ??= new HashSet<string>(StringComparer.Ordinal);
 		Players ??= new Dictionary<string, PlayerSnapshot>();
 
 		MarketStories.RemoveAll(s => s == null || string.IsNullOrEmpty(s.Player) || string.IsNullOrEmpty(s.From));
@@ -122,7 +127,7 @@ internal sealed class WireState
 					Sniper = rosterEditorial.Sniper ?? ""
 				};
 			}
-			if (a.Title == null || a.Body == null || a.SenderKind == null || a.SenderId == null || a.ReportTeam == null || a.Thread == null || a.Byline == null || a.Evidence == null || a.TournamentId == null || a.CommunityAngle == null || !ReferenceEquals(card, a.Card) || !ReferenceEquals(boxScore, a.BoxScore) || !ReferenceEquals(matchEditorial, a.MatchEditorial) || !ReferenceEquals(rosterEditorial, a.RosterEditorial))
+			if (a.Title == null || a.Body == null || a.SenderKind == null || a.SenderId == null || a.ReportTeam == null || a.Thread == null || a.Byline == null || a.Evidence == null || a.TournamentId == null || a.CommunityAngle == null || a.EditorialQuote == null || !ReferenceEquals(card, a.Card) || !ReferenceEquals(boxScore, a.BoxScore) || !ReferenceEquals(matchEditorial, a.MatchEditorial) || !ReferenceEquals(rosterEditorial, a.RosterEditorial))
 			{
 				Feed[i] = a with
 				{
@@ -139,7 +144,8 @@ internal sealed class WireState
 					BoxScore = boxScore,
 					CommunityAngle = a.CommunityAngle ?? "",
 					MatchEditorial = matchEditorial,
-					RosterEditorial = rosterEditorial
+					RosterEditorial = rosterEditorial,
+					EditorialQuote = a.EditorialQuote ?? ""
 				};
 			}
 		}

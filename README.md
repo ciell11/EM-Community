@@ -4,18 +4,18 @@
 
 <p align="center">
   <strong>A living CS2 media ecosystem inside Esports Manager 2026</strong><br>
-  BepInEx 6 (IL2CPP) mod turning your career inbox into a dynamic feed of transfer rumors, insider reports, analyst breakdowns, streamer takes, and an interactive news archive.
+  BepInEx 6 (IL2CPP) mod adding a native <strong>Community</strong> tab with CS2 Telegram-style channels (RETAKE NEWS, CS2 NEWS, CS3 NEWS, Чоперина), transfer insiders, analyst breakdowns, streamer takes, and interactive match cards.
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.2.0-10b981?style=flat-square" alt="Release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.8.0-10b981?style=flat-square" alt="Release"></a>
   <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-1f6feb?style=flat-square" alt="Game"></a>
   <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-6366f1?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
   <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-6effb2?style=flat-square&labelColor=14171d" alt="Languages EN | RU"></a>
 </p>
 
-> [!WARNING]
-> **Early Release (`v1.2.0`):** This build has been audited, bug-fixed, and verified against the latest *Esports Manager 2026* game update at the code level, but **has not been extensively playtested in long careers**, so **bugs may still occur**. Back up your save files before installing on an active career. If you run into an issue, please open an Issue and attach your `BepInEx/LogOutput.log`.
+> [!NOTE]
+> **Release `v1.8.0`:** Redesigned from the ground up with a native `iamgri`-styled **Community** sidebar tab, top header title/eyebrow sync, circular channel & author avatars, and a 3-pane CS2 Media Hub. Tested with `Esports Manager 2026`, `iamgri mod 3.0.0`, `Broadcast HUD 1.3.0`, and `bONE Better 2.0.4`. Back up your save files before updating an active career; if you hit any issue, attach your `BepInEx/LogOutput.log`.
 
 ---
 
@@ -42,10 +42,14 @@
   - **Rosters & Coaching Staff:** starting five changes, roster breakups, coaching appointments/departures, player retirements, and coach/captain notes.
   - **Scout Desk:** expiring contracts and loans, long-term benching, and academy call-ups.
   - **Tournaments & Matches (Tier 1 / Major):** upsets, overtimes, BO3/BO5 reverse sweeps, carry watch, rematches, MVPs, Major Swiss stage runs, world rankings, 5–0 / 0–5 form streaks, **HLTV Top 20**, and annual role awards.
-- **In-Game `EM Community` Press Room & Inbox Story Cards**
-  - Dedicated **Market**, **Discussion**, **Broadcast**, **Swiss**, **Hero**, **Standings**, **Scoreboard**, and **Lineup** story cards with player/team/coach/tournament portraits and clickable links to in-game profiles.
-  - Full series box scores (**K–D**, **+/–**, **ADR**) accessible directly from match emails and the archive.
-  - Filters (`All`, `My club`, `Events`, `Market`, `Awards`), search by player/team/author, and story timelines.
+- **4 Dedicated CS2 Media Channels (`Community` / `Сообщество` Tab)**
+  - **RETAKE NEWS** (`@retakenews`) — transfer insiders, negotiations, and analyst opinions.
+  - **CS2 NEWS** (`@newcsgo`) — match reports, rankings, awards, and confirmed roster moves.
+  - **CS3 NEWS** (`@cs3news`) — tournament brackets, Swiss runs, watch parties, and streamers.
+  - **Чоперина / Chopperinho** (`@chopperis`) — chopper's personal channel reacting to his own matches and roster changes.
+- **3-Pane Editorial Media Hub (`PressRoom`)**
+  - Native **Career** sidebar tab right below **Mail** with player-accent hover glow, unread counter pill, and synced top header title + eyebrow.
+  - Pixel-baked antialiased circular channel & author avatars, SDF rounded cards with crisp hairline borders, type-aware feed cards (inline scoreboards, transfer strips, Telegram quote blocks), clickable `Player ↗` / `Team ↗` / `Tournament ↗` mention chips, responsive match box scores (**K–D**, **+/–**, **ADR**), and cross-channel story threads.
 
 ---
 
@@ -63,7 +67,7 @@
 ## Installation
 
 1. Install **BepInEx 6 (Unity IL2CPP)** for *Esports Manager 2026*.
-2. Download **`EM-Community-1.2.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
+2. Download **`EM-Community-1.8.0.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
    ```text
    Esports Manager 2026/
    └── BepInEx/

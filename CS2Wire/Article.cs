@@ -25,4 +25,5 @@ internal sealed record Article(
 	MarketDetails Market = null,
 	string CommunityAngle = "",
 	MatchEditorial MatchEditorial = null,
-	RosterEditorial RosterEditorial = null);
+	RosterEditorial RosterEditorial = null,
+	string EditorialQuote = "");

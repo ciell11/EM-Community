@@ -34,6 +34,10 @@
     <None Remove="emwire.author.striker.png" />
     <None Remove="emwire.author.strogo.png" />
     <None Remove="emwire.author.ynk.png" />
+    <None Remove="community.chopper-avatar.jpg" />
+    <None Remove="community.cs2-avatar.jpg" />
+    <None Remove="community.cs3-avatar.jpg" />
+    <None Remove="community.retake-avatar.jpg" />
     <EmbeddedResource Include="emwire.author.alejandro-gomis.png" LogicalName="emwire.author.alejandro-gomis.png" />
     <EmbeddedResource Include="emwire.author.bleh.png" LogicalName="emwire.author.bleh.png" />
     <EmbeddedResource Include="emwire.author.chopper.png" LogicalName="emwire.author.chopper.png" />
@@ -54,6 +58,10 @@
     <EmbeddedResource Include="emwire.author.striker.png" LogicalName="emwire.author.striker.png" />
     <EmbeddedResource Include="emwire.author.strogo.png" LogicalName="emwire.author.strogo.png" />
     <EmbeddedResource Include="emwire.author.ynk.png" LogicalName="emwire.author.ynk.png" />
+    <EmbeddedResource Include="community.chopper-avatar.jpg" LogicalName="community.chopper-avatar.jpg" />
+    <EmbeddedResource Include="community.cs2-avatar.jpg" LogicalName="community.cs2-avatar.jpg" />
+    <EmbeddedResource Include="community.cs3-avatar.jpg" LogicalName="community.cs3-avatar.jpg" />
+    <EmbeddedResource Include="community.retake-avatar.jpg" LogicalName="community.retake-avatar.jpg" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine.CoreModule">
@@ -70,6 +78,10 @@
     </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>..\..\Program Files (x86)\Steam\steamapps\common\Esports Manager 2026\BepInEx\interop\UnityEngine.UIModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="BepInEx.Core">

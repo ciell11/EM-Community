@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.8.0 — Redesigned CS2 Community Hub & Channels
+
+### New Features & UI Overhaul
+- **Dedicated `Community` / `Сообщество` Career Tab:** All CS2 news, transfer insiders, analyst breakdowns, watch parties, and chopper's personal notes now live in a dedicated **Community** tab mounted natively in the **Career** sidebar right below **Mail** (keeping your career Mail clean while preserving older inbox history).
+- **Native `iamgri mod` Sidebar & Header Integration (`PressRoom.Navigation.cs`):**
+  - Matches `iamgri`'s exact dark glassmorphism palette, player accent color (`ButtonSkin.Accent`), hover glow/fade animations (`UiClicks.OnHover`), and dynamic unread badge pill — with zero vertical `localScale.y` distortion on sidebar rows.
+  - Updates both the main top header title (`Сообщество` / `Community`) and the `iamgri` eyebrow (`<CLUB> · <ACTIVE CHANNEL>`) while browsing, restoring both cleanly on exit.
+  - Closes automatically when navigating to any native or custom `iamgri` screen (`Home`, `Mail`, `Club`, `CSTV`, `Crest`, etc.).
+- **Redesigned 3-Pane CS2 Media Hub (`PressRoom.Channels.cs`):**
+  - **Left Channel Rail:** Official channels with pixel-baked antialiased **circular avatars** (zero Unity stencil mask glitches / zero square avatars), unread badges, quick topic filters (`All`, `Transfers`, `Matches`, `Takes`, `Rosters`), `Unread only` toggle, and `Mark read`.
+    - **RETAKE NEWS** (`@retakenews`) — transfer insiders, rumours, and analyst takes.
+    - **CS2 NEWS** (`@newcsgo`) — match reports, rankings, awards, and confirmed roster moves.
+    - **CS3 NEWS** (`@cs3news`) — tournament brackets, Swiss runs, watch parties, and streamers.
+    - **Чоперина / Chopperinho** (`@chopperis`) — chopper's personal channel with post-match & lineup notes (linked directly into match story threads).
+  - **Center Rich Media Feed:** Type-aware CS2 Telegram-style cards with channel avatars, colored rubric pills (`ИНСАЙД`, `СОГЛАСОВАНО`, `ОФИЦИАЛЬНО`, `АРЕНДА`, `МАТЧ`, `АПСЕТ`, `МНЕНИЕ`, `ЧОПЕРИНА`), inline mini-scoreboards, RETAKE transfer strips, and circular-avatar quote callouts, plus search and smooth incremental loading.
+  - **Right Live Editorial Reader:** Always-visible reading pane alongside the feed (with responsive 2-pane fallback on narrow screens), featuring full SDF rounded editorial covers, Telegram-style speaker quote cards, clickable mention chips (`Player ↗`, `Team ↗`, `Tournament ↗`), inline responsive match box scores, and cross-channel story threads.
+- **Expanded Contributor Dispatches:** Added `DrivePriority`, `DriveTake` (26 angles with rotating takes), and `ContributorDispatch` across `OverDrive`, `m3wsu`, `StRoGo`, `Evelone`, `SPUNJ`, `n0thing`, `Machine`, `Scrawny`, `Hawka`, `BanKs`, `Freya`, `Thorin`, `Pimp`, `SHOKE`, `Shadowkek`, `ohnePixel`, `fl0m`, `Mokrivskyi`, `voo`, `Zeus`, and `steel`.
+
+### Bug Fixes & Stability (v1.8 Audit)
+- Fixed `WireState.Normalize()` missing `Article.EditorialQuote` normalization on legacy v1.0 / v1.2 saves.
+- Fixed `WireEngine.ContributorDispatch()` calling `angle.Split(...)` prior to null check and added null guards to `WireEngine.ChannelOf()` and `PublishChopperMatch()`.
+- Populated `EditorialQuote` on fallback opinion reactions in `CommunityReplies()` and fixed `RenderEditorialCover()` dangling separator and empty lower-left block when no quote was present.
+- Linked `PublishChopperMatch()` posts into the corresponding `match:<id>` story thread.
+- Replaced Unity stencil `Mask` inside `RectMask2D` scroll views with CPU pixel-baked antialiased circular `Texture2D` avatars (fixing square avatar artifacts) and tracked all generated SDF sprites & textures for clean destruction in `PressRoom.Dispose()`.
+- Fixed remaining legacy `"em wire"` log prefixes to `"EM Community"`.
+- Verified live game launch alongside `iamgri mod 3.0.0`, `Broadcast HUD 1.3.0`, and `bONE Better 2.0.4` with zero EM Community warnings or errors.
+
 ## 1.2.0 — Community Edition & Polish
 
 ### New Features

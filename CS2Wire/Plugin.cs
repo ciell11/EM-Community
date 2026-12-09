@@ -15,14 +15,14 @@ using UnityEngine.Localization.Settings;
 
 namespace CS2Wire;
 
-[BepInPlugin("local.cs2wire", "EM Community", "1.2.0")]
+[BepInPlugin("local.cs2wire", "EM Community", "1.8.0")]
 [BepInDependency("com.gri.emskin", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("local.iamgri.better", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin
 {
 	internal const string Id = "local.cs2wire";
 
-	internal const string Version = "1.2.0";
+	internal const string Version = "1.8.0";
 
 	internal const string DisplayName = "EM Community";
 
@@ -100,7 +100,6 @@ public sealed class Plugin : BasePlugin
 		_running = Patch(GameHarmony, AccessTools.Method(typeof(EventSystem), "Update"), nameof(Tick));
 		Patch(GameHarmony, AccessTools.PropertySetter(typeof(SlotController), "CurrentSlot"), nameof(SlotChanged));
 		Patch(GameHarmony, AccessTools.Method(typeof(SlotController), "ResetGameData"), nameof(SlotChanged));
-		Patch(GameHarmony, AccessTools.Method(typeof(InboxWindow), "Renew"), nameof(InboxRenewed));
 		Patch(GameHarmony, AccessTools.Method(typeof(MatchesEngine), "RecordMatchResults"), nameof(MatchRecorded));
 		Patch(GameHarmony, AccessTools.Method(typeof(MatchesEngine), "CloseWatchedMatch"), nameof(MatchRecorded));
 		PatchRosterRelease();
@@ -111,7 +110,7 @@ public sealed class Plugin : BasePlugin
 		Patch(GameHarmony, AccessTools.Method(typeof(Stage), "RecordMatch"), nameof(StageRecorded));
 		if (_running)
 		{
-			Logger.LogMessage($"{DisplayName} {Version} loaded. Career mail and coverage.");
+			Logger.LogMessage($"{DisplayName} {Version} loaded. Career channels hub ready.");
 		}
 	}
 
@@ -478,7 +477,7 @@ public sealed class Plugin : BasePlugin
 			string currentSlot = SlotController.CurrentSlot;
 			if (instance == null || instance.CurrentState != GameState.Managing || GlobalValues.WatchingMatch || string.IsNullOrEmpty(currentSlot) || GlobalValues.IsTutorial || GlobalValues.DataTeam == null)
 			{
-				Room.Suspend();
+				Room.SuspendChannels();
 				if (instance != null)
 				{
 					GameState currentState = instance.CurrentState;
@@ -507,7 +506,7 @@ public sealed class Plugin : BasePlugin
 				{
 					return;
 				}
-				Room.Reset();
+				Room.ResetChannels();
 				if (!Engine.Open(currentSlot))
 				{
 					_nextOpenAttempt = unscaledTime + 5f;
@@ -611,9 +610,9 @@ public sealed class Plugin : BasePlugin
 				{
 					Logger.LogInfo($"EM Community issue {today}: {sw.ElapsedMilliseconds} ms, {Engine.PublishedOn(today)} items.");
 				}
-				Room.Refresh();
+				Room.RefreshChannels();
 			}
-			Room.Attach();
+			Room.TickChannels(unscaledTime);
 		}
 		catch (Exception ex)
 		{

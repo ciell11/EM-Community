@@ -5,6 +5,7 @@ using System.Reflection;
 using Il2CppInterop.Runtime.InteropTypes;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CS2Wire;
 
@@ -19,6 +20,16 @@ internal sealed class CoreBridge
 	private FieldInfo _loaderTick;
 
 	private FieldInfo _root;
+
+	private FieldInfo _sidebar;
+
+	private FieldInfo _header;
+
+	private MethodInfo _uiHover;
+
+	private PropertyInfo _clubShowsMine;
+
+	private PropertyInfo _cstvShown;
 
 	private FieldInfo _listCard;
 
@@ -73,6 +84,50 @@ internal sealed class CoreBridge
 		catch
 		{
 			return null;
+		}
+	}
+
+	internal GameObject SidebarRoot => SafeGet(_sidebar, null) as GameObject;
+
+	internal Transform HeaderTop => SafeGet(_header, null) as Transform;
+
+	internal TMP_Text CareerTitle => HeaderTop?.Find("Texts/Text (TMP)")?.GetComponent<TMP_Text>();
+
+	internal TMP_Text CareerEyebrow => HeaderTop?.Find("Texts/EMEyebrow")?.GetComponent<TMP_Text>();
+
+	internal string CustomPageKey()
+	{
+		try
+		{
+			if (_clubShowsMine != null && _clubShowsMine.GetValue(null) is bool cm && cm)
+			{
+				return "EMClub";
+			}
+			if (_cstvShown != null && _cstvShown.GetValue(null) is bool cs && cs)
+			{
+				return "EMCstv";
+			}
+		}
+		catch
+		{
+		}
+		return "";
+	}
+
+	internal bool BindHover(Selectable selectable, Action<bool> handler)
+	{
+		if (selectable == null || handler == null || _uiHover == null)
+		{
+			return false;
+		}
+		try
+		{
+			_uiHover.Invoke(null, new object[2] { selectable, handler });
+			return true;
+		}
+		catch
+		{
+			return false;
 		}
 	}
 
@@ -177,6 +232,11 @@ internal sealed class CoreBridge
 				_roleAward = type?.GetNestedType("Winner", BindingFlags.Public | BindingFlags.NonPublic);
 				_readAward = type?.GetMethod("Read", Static, null, new Type[1] { typeof(DataEmail) }, null);
 				_navigation = assembly?.GetType("Nav");
+				_sidebar = assembly?.GetType("Sidebar")?.GetField("_root", Static);
+				_header = assembly?.GetType("Header")?.GetField("_top", Static);
+				_uiHover = assembly?.GetType("UiClicks")?.GetMethod("OnHover", Static, null, new Type[2] { typeof(Selectable), typeof(Action<bool>) }, null);
+				_clubShowsMine = assembly?.GetType("ClubPage")?.GetProperty("ShowsMine", Static);
+				_cstvShown = assembly?.GetType("Cstv")?.GetProperty("Shown", Static);
 				_watchIds = assembly?.GetType("Watchlist")?.GetMethod("Ids", Static);
 				_colours.Clear();
 				_themeWarned = false;
@@ -184,7 +244,7 @@ internal sealed class CoreBridge
 				_awardsWarned = false;
 				if (_inbox != null)
 				{
-					Plugin.Logger.LogInfo("EM Community discovered the iamgri Inbox. Read-only bridge active.");
+					Plugin.Logger.LogInfo("EM Community found iamgri UI. Channel navigation bridge ready.");
 				}
 			}
 		}
@@ -224,7 +284,19 @@ internal sealed class CoreBridge
 	{
 		if (!_colours.TryGetValue(method, out MethodInfo mi))
 		{
-			mi = (_colours[method] = _theme?.GetMethod(method, Static));
+			if (method == "CareerAccent")
+			{
+				mi = _assembly?.GetType("ButtonSkin")?.GetMethod("get_Accent", Static) ?? _theme?.GetMethod("ThemeAccent", Static);
+			}
+			else if (method == "ButtonLight")
+			{
+				mi = _assembly?.GetType("ButtonSkin")?.GetMethod("get_Light", Static) ?? _theme?.GetMethod("get_Amber", Static);
+			}
+			else
+			{
+				mi = _theme?.GetMethod(method, Static);
+			}
+			_colours[method] = mi;
 		}
 		if (mi != null)
 		{

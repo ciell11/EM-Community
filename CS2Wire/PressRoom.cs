@@ -15,8 +15,30 @@ using UnityEngine.UI;
 
 namespace CS2Wire;
 
-internal sealed class PressRoom
+internal sealed partial class PressRoom
 {
+	private readonly List<Texture2D> _ownedTextures = new List<Texture2D>();
+
+	private readonly List<Sprite> _ownedSprites = new List<Sprite>();
+
+	private Sprite _cardFill;
+
+	private Sprite _cardRing;
+
+	private Sprite _pillFill;
+
+	private Sprite _pillRing;
+
+	private Sprite _badgePill;
+
+	private Sprite _circleSprite;
+
+	private Color _pageBg;
+
+	private Color _dim;
+
+	private Color _eyebrowColor;
+
 	private GameObject _authorBadge;
 
 	private readonly Dictionary<string, Texture2D> _authorPortraits = new Dictionary<string, Texture2D>((IEqualityComparer<string>)(object)StringComparer.OrdinalIgnoreCase);
@@ -261,16 +283,22 @@ internal sealed class PressRoom
 		}
 	}
 
+	private static bool UsesHostHead(string name)
+	{
+		return string.Equals(name, "StRoGo", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "m3wsu", StringComparison.OrdinalIgnoreCase);
+	}
+
 	private void DrawAuthor(GameObject node, string name, float width, float height, bool showFullPortrait = false)
 	{
 		Color color = AuthorProfiles.ColorFor(name);
 		Paint(node, showFullPortrait ? Color.Lerp(_well, color, 0.2f) : color, raycast: false);
+		bool fitFull = showFullPortrait || UsesHostHead(name);
 		Texture2D texture2D = AuthorPortrait(name, showFullPortrait);
 		if ((bool)texture2D)
 		{
 			GameObject gameObject = New("Contributor portrait", node.transform);
 			float num = (float)texture2D.width / (float)texture2D.height;
-			if (showFullPortrait)
+			if (fitFull)
 			{
 				float num2 = Math.Min(height - 2f, (width - 2f) / num);
 				float num3 = num2 * num;
@@ -283,12 +311,12 @@ internal sealed class PressRoom
 			RawImage rawImage = gameObject.AddComponent<RawImage>();
 			rawImage.texture = texture2D;
 			rawImage.raycastTarget = false;
-			if (!showFullPortrait && num > 1.05f)
+			if (!fitFull && num > 1.05f)
 			{
 				float num4 = 1f / num;
 				rawImage.uvRect = new Rect((1f - num4) * 0.5f, 0f, num4, 1f);
 			}
-			else if (!showFullPortrait && num < 0.95f)
+			else if (!fitFull && num < 0.95f)
 			{
 				rawImage.uvRect = new Rect(0f, 1f - num, 1f, num);
 			}
@@ -302,6 +330,7 @@ internal sealed class PressRoom
 	private Texture2D AuthorPortrait(string name, bool preferBody = false)
 	{
 		name = AuthorProfiles.Canonical(name);
+		preferBody = preferBody && !UsesHostHead(name);
 		string cacheKey = preferBody ? (name + ":body") : name;
 		if (_authorPortraits.TryGetValue(cacheKey, out Texture2D result))
 		{
@@ -493,25 +522,14 @@ internal sealed class PressRoom
 	{
 		try
 		{
+			HideChannels();
 			Hide();
 			ClearStoryCard();
 			Plugin.Core.Open(figure);
 		}
 		catch (System.Exception ex)
 		{
-			ManualLogSource logger = Plugin.Logger;
-			bool isEnabled;
-			BepInExWarningLogInterpolatedStringHandler bepInExWarningLogInterpolatedStringHandler = new BepInExWarningLogInterpolatedStringHandler(16, 3, out isEnabled);
-			if (isEnabled)
-			{
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral("em wire open ");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(figure.Kind);
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral(" ");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(figure.Id);
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral(": ");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(ex.GetBaseException().Message);
-			}
-			logger.LogWarning(bepInExWarningLogInterpolatedStringHandler);
+			Plugin.Logger.LogWarning($"EM Community open {figure?.Kind} {figure?.Id}: {ex.GetBaseException().Message}");
 		}
 	}
 
@@ -601,7 +619,8 @@ internal sealed class PressRoom
 	private void BroadcastPoster(Transform root, StoryCard card, CardFigure[] hosts, float width, float height, Color accent)
 	{
 		FitLabel(root, card.Label, 14f, 9f, width - 28f, 17f, 12f, accent, bold: true);
-		FitLabel(root, card.Title, 14f, 27f, width - 28f, 32f, 30f, Ink, bold: true);
+		FitLabel(root, card.Title, 14f, 25f, width - 28f, 32f, 30f, Ink, bold: true);
+		Frame(root, "Broadcast separator", 14f, 57f, width - 28f, 2f, Color.Lerp(_line, accent, 0.55f));
 		float num = (width - 28f - 9f) * 0.5f;
 		float num2 = Math.Max(56f, height - 61f - 11f);
 		for (int i = 0; i < hosts.Length; i++)
@@ -1044,13 +1063,16 @@ internal sealed class PressRoom
 
 	private void ReadTheme()
 	{
-		_panel = Plugin.Core.ThemeColor("get_PanelBg", new Color32(32, 36, 43, 255));
-		_card = Plugin.Core.ThemeColor("get_Card", new Color32(26, 30, 37, 255));
-		_well = Plugin.Core.ThemeColor("get_Well", new Color32(20, 23, 29, 255));
-		_line = Plugin.Core.ThemeColor("get_CardLine", new Color32(65, 73, 86, 255));
-		_muted = Plugin.Core.ThemeColor("get_SoftText", new Color32(170, 181, 198, 255));
-		_accent = Plugin.Core.ThemeColor("ThemeAccent", new Color32(111, 170, 188, 255));
-		Ink = Plugin.Core.TextColor(Color.white);
+		_pageBg = Plugin.Core.ThemeColor("get_Page", new Color32(16, 18, 28, 255));
+		_panel = Plugin.Core.ThemeColor("get_PanelBg", new Color32(25, 29, 40, 255));
+		_card = Plugin.Core.ThemeColor("get_Card", new Color32(28, 33, 46, 255));
+		_well = Plugin.Core.ThemeColor("get_Well", new Color32(16, 19, 27, 255));
+		_line = Plugin.Core.ThemeColor("get_CardLine", new Color32(150, 165, 200, 44));
+		_muted = Plugin.Core.ThemeColor("get_SoftText", new Color32(168, 179, 198, 255));
+		_dim = Plugin.Core.ThemeColor("get_DimText", new Color32(118, 129, 150, 255));
+		_accent = Plugin.Core.ThemeColor("CareerAccent", new Color32(140, 145, 255, 255));
+		_eyebrowColor = Plugin.Core.ThemeColor("ButtonLight", new Color32(215, 222, 255, 255));
+		Ink = Plugin.Core.TextColor(new Color32(243, 245, 250, 255));
 		_font = Plugin.Core.Font(Plugin.Russian);
 		if (!_font || (Plugin.Russian && !_font.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
 		{
@@ -1067,26 +1089,80 @@ internal sealed class PressRoom
 				_font = _cyrillic;
 			}
 		}
-		if ((bool)_rounded)
+		EnsureUiSprites();
+	}
+
+	private void EnsureUiSprites()
+	{
+		if ((bool)_cardFill)
 		{
 			return;
 		}
-		_texture = new Texture2D(24, 24, TextureFormat.RGBA32, mipChain: false);
-		_texture.wrapMode = TextureWrapMode.Clamp;
-		Color32[] array = new Color32[576];
-		for (int i = 0; i < 24; i++)
+		_cardFill = BuildSdfSprite(64, 14f, 0f, 28f);
+		_cardRing = BuildSdfSprite(64, 14f, 1.35f, 28f);
+		_pillFill = BuildSdfSprite(48, 10f, 0f, 20f);
+		_pillRing = BuildSdfSprite(48, 10f, 1.25f, 20f);
+		_badgePill = BuildSdfSprite(36, 17f, 0f, 17f);
+		_circleSprite = BuildCircleSprite(64);
+		_rounded = _pillFill;
+	}
+
+	private Sprite BuildSdfSprite(int size, float radius, float strokeWidth, float border)
+	{
+		Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false);
+		tex.wrapMode = TextureWrapMode.Clamp;
+		tex.filterMode = FilterMode.Bilinear;
+		Color32[] px = new Color32[size * size];
+		float half = size * 0.5f;
+		float box = half - radius - 0.5f;
+		for (int y = 0; y < size; y++)
 		{
-			for (int j = 0; j < 24; j++)
+			float dy = Math.Abs((y + 0.5f) - half) - box;
+			for (int x = 0; x < size; x++)
 			{
-				float num = Math.Max(0f, 8f - Math.Min((float)j + 0.5f, (float)(24 - j) - 0.5f));
-				float num2 = Math.Max(0f, 8f - Math.Min((float)i + 0.5f, (float)(24 - i) - 0.5f));
-				float num3 = Mathf.Clamp01(8.5f - Mathf.Sqrt(num * num + num2 * num2));
-				array[j + i * 24] = new Color32(255, 255, 255, (byte)(num3 * 255f));
+				float dx = Math.Abs((x + 0.5f) - half) - box;
+				float ox = Math.Max(dx, 0f);
+				float oy = Math.Max(dy, 0f);
+				float dist = Mathf.Sqrt(ox * ox + oy * oy) + Math.Min(Math.Max(dx, dy), 0f) - radius;
+				float alpha = (strokeWidth <= 0f)
+					? Mathf.Clamp01(0.5f - dist)
+					: Mathf.Clamp01(0.5f - dist) * Mathf.Clamp01(dist + strokeWidth + 0.5f);
+				px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
 			}
 		}
-		_texture.SetPixels32(array);
-		_texture.Apply();
-		_rounded = Sprite.Create(_texture, new Rect(0f, 0f, 24f, 24f), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(8f, 8f, 8f, 8f));
+		tex.SetPixels32(px);
+		tex.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+		Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+		_ownedTextures.Add(tex);
+		_ownedSprites.Add(sp);
+		return sp;
+	}
+
+	private Sprite BuildCircleSprite(int size)
+	{
+		Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: false);
+		tex.wrapMode = TextureWrapMode.Clamp;
+		tex.filterMode = FilterMode.Bilinear;
+		Color32[] px = new Color32[size * size];
+		float half = size * 0.5f;
+		float rad = half - 1f;
+		for (int y = 0; y < size; y++)
+		{
+			float dy = (y + 0.5f) - half;
+			for (int x = 0; x < size; x++)
+			{
+				float dx = (x + 0.5f) - half;
+				float dist = Mathf.Sqrt(dx * dx + dy * dy) - rad;
+				float alpha = Mathf.Clamp01(0.5f - dist);
+				px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+			}
+		}
+		tex.SetPixels32(px);
+		tex.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+		Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
+		_ownedTextures.Add(tex);
+		_ownedSprites.Add(sp);
+		return sp;
 	}
 
 	private static Font CreateFallbackOsFont()
@@ -1317,6 +1393,7 @@ internal sealed class PressRoom
 
 	internal void Dispose()
 	{
+		SuspendChannels();
 		ReleaseFooter();
 		ClearStoryCard();
 		Discard(_window);
@@ -1336,11 +1413,29 @@ internal sealed class PressRoom
 			}
 		}
 		_authorPortraits.Clear();
-		if ((bool)_rounded)
+		foreach (Sprite sp in _ownedSprites)
 		{
-			UnityEngine.Object.Destroy(_rounded);
-			_rounded = null;
+			if ((bool)sp)
+			{
+				UnityEngine.Object.Destroy(sp);
+			}
 		}
+		_ownedSprites.Clear();
+		foreach (Texture2D tex in _ownedTextures)
+		{
+			if ((bool)tex)
+			{
+				UnityEngine.Object.Destroy(tex);
+			}
+		}
+		_ownedTextures.Clear();
+		_cardFill = null;
+		_cardRing = null;
+		_pillFill = null;
+		_pillRing = null;
+		_badgePill = null;
+		_circleSprite = null;
+		_rounded = null;
 		if ((bool)_texture)
 		{
 			UnityEngine.Object.Destroy(_texture);
@@ -1768,19 +1863,7 @@ internal sealed class PressRoom
 		catch (System.Exception ex)
 		{
 			Discard(gameObject2);
-			ManualLogSource logger = Plugin.Logger;
-			bool isEnabled;
-			BepInExWarningLogInterpolatedStringHandler bepInExWarningLogInterpolatedStringHandler = new BepInExWarningLogInterpolatedStringHandler(20, 3, out isEnabled);
-			if (isEnabled)
-			{
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral("em wire portrait ");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(figure.Kind);
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral("/");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(figure.Id);
-				bepInExWarningLogInterpolatedStringHandler.AppendLiteral(": ");
-				bepInExWarningLogInterpolatedStringHandler.AppendFormatted(ex.Message);
-			}
-			logger.LogWarning(bepInExWarningLogInterpolatedStringHandler);
+			Plugin.Logger.LogWarning($"EM Community portrait {figure?.Kind}/{figure?.Id}: {ex.Message}");
 		}
 	}
 }
