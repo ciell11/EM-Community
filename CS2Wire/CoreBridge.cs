@@ -184,14 +184,14 @@ internal sealed class CoreBridge
 				_awardsWarned = false;
 				if (_inbox != null)
 				{
-					Plugin.Logger.LogInfo("em wire discovered the iamgri Inbox. Read-only bridge active.");
+					Plugin.Logger.LogInfo("EM Community discovered the iamgri Inbox. Read-only bridge active.");
 				}
 			}
 		}
 		catch (Exception ex)
 		{
 			_nextPoll = now + 10f;
-			Plugin.Logger.LogDebug($"em wire bridge poll: {ex.GetBaseException().Message}");
+			Plugin.Logger.LogDebug($"EM Community bridge poll: {ex.GetBaseException().Message}");
 		}
 	}
 
@@ -240,7 +240,7 @@ internal sealed class CoreBridge
 				if (!_themeWarned)
 				{
 					_themeWarned = true;
-					Plugin.Logger.LogWarning($"em wire theme bridge {method}: {ex.GetBaseException().Message}");
+					Plugin.Logger.LogWarning($"EM Community theme bridge {method}: {ex.GetBaseException().Message}");
 				}
 			}
 		}
@@ -294,7 +294,7 @@ internal sealed class CoreBridge
 					}
 					catch (Exception ex)
 					{
-						Plugin.Logger.LogWarning($"em wire nav player: {ex.GetBaseException().Message}");
+						Plugin.Logger.LogWarning($"EM Community nav player: {ex.GetBaseException().Message}");
 					}
 				}
 				instance.ClickPlayer(figure.Id);
@@ -323,7 +323,7 @@ internal sealed class CoreBridge
 		}
 		catch (Exception ex)
 		{
-			Plugin.Logger.LogWarning($"em wire nav {figure.Kind}: {ex.GetBaseException().Message}");
+			Plugin.Logger.LogWarning($"EM Community nav {figure.Kind}: {ex.GetBaseException().Message}");
 		}
 	}
 
@@ -385,7 +385,7 @@ internal sealed class CoreBridge
 				if (!_awardsWarned)
 				{
 					_awardsWarned = true;
-					Plugin.Logger.LogWarning($"em wire year awards bridge: {ex.GetBaseException().Message}");
+					Plugin.Logger.LogWarning($"EM Community year awards bridge: {ex.GetBaseException().Message}");
 				}
 				yield break;
 			}
@@ -429,7 +429,7 @@ internal sealed class CoreBridge
 			if (!_watchlistWarned)
 			{
 				_watchlistWarned = true;
-				Plugin.Logger.LogWarning($"em wire watchlist bridge: {ex.GetBaseException().Message}");
+				Plugin.Logger.LogWarning($"EM Community watchlist bridge: {ex.GetBaseException().Message}");
 			}
 		}
 		return new HashSet<string>();

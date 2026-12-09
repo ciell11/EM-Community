@@ -99,7 +99,30 @@ internal sealed class WireState
 					Figures = card.Figures ?? Array.Empty<CardFigure>()
 				};
 			}
-			if (a.Title == null || a.Body == null || a.SenderKind == null || a.SenderId == null || a.ReportTeam == null || a.Thread == null || a.Byline == null || a.Evidence == null || a.TournamentId == null || !ReferenceEquals(card, a.Card))
+			SeriesBoxScore boxScore = a.BoxScore;
+			if (boxScore != null && boxScore.Result == null)
+			{
+				boxScore = boxScore with { Result = "" };
+			}
+			MatchEditorial matchEditorial = a.MatchEditorial;
+			if (matchEditorial != null && (matchEditorial.Maps == null || matchEditorial.Mvp == null))
+			{
+				matchEditorial = matchEditorial with
+				{
+					Maps = matchEditorial.Maps ?? Array.Empty<string>(),
+					Mvp = matchEditorial.Mvp ?? ""
+				};
+			}
+			RosterEditorial rosterEditorial = a.RosterEditorial;
+			if (rosterEditorial != null && (rosterEditorial.Captain == null || rosterEditorial.Sniper == null))
+			{
+				rosterEditorial = rosterEditorial with
+				{
+					Captain = rosterEditorial.Captain ?? "",
+					Sniper = rosterEditorial.Sniper ?? ""
+				};
+			}
+			if (a.Title == null || a.Body == null || a.SenderKind == null || a.SenderId == null || a.ReportTeam == null || a.Thread == null || a.Byline == null || a.Evidence == null || a.TournamentId == null || a.CommunityAngle == null || !ReferenceEquals(card, a.Card) || !ReferenceEquals(boxScore, a.BoxScore) || !ReferenceEquals(matchEditorial, a.MatchEditorial) || !ReferenceEquals(rosterEditorial, a.RosterEditorial))
 			{
 				Feed[i] = a with
 				{
@@ -112,7 +135,11 @@ internal sealed class WireState
 					Thread = a.Thread ?? "",
 					Byline = a.Byline ?? "",
 					Evidence = a.Evidence ?? "",
-					TournamentId = a.TournamentId ?? ""
+					TournamentId = a.TournamentId ?? "",
+					BoxScore = boxScore,
+					CommunityAngle = a.CommunityAngle ?? "",
+					MatchEditorial = matchEditorial,
+					RosterEditorial = rosterEditorial
 				};
 			}
 		}

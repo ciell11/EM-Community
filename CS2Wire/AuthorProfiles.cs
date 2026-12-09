@@ -9,7 +9,7 @@ internal static class AuthorProfiles
 {
 	private sealed record Profile(string Name, string Mark, uint Palette, string Portrait = "");
 
-	private static readonly Profile[] Profiles = new Profile[23]
+	private static readonly Profile[] Profiles = new Profile[38]
 	{
 		new Profile("KRL", "KRL", 4611221u),
 		new Profile("OverDrive", "OD", 9193554u),
@@ -23,7 +23,7 @@ internal static class AuthorProfiles
 		new Profile("deko", "DK", 7692419u),
 		new Profile("StRoGo", "ST", 9325957u, "WW__StRoGo.jpg"),
 		new Profile("m3wsu", "M3", 5536353u, "m3wsu.jpg"),
-		new Profile("chopper", "CH", 5400701u, "chopper.p.png"),
+		new Profile("chopper", "CH", 5400701u),
 		new Profile("DRAFT5", "D5", 5588613u),
 		new Profile("Dust2", "D2", 7755853u),
 		new Profile("fl0m", "FL", 4946049u),
@@ -33,7 +33,22 @@ internal static class AuthorProfiles
 		new Profile("ohnePixel", "OP", 8935243u),
 		new Profile("SPUNJ", "SP", 3893374u),
 		new Profile("striker", "SR", 5334912u),
-		new Profile("YNk", "YK", 6250378u)
+		new Profile("YNk", "YK", 6250378u),
+		new Profile("Zeus", "ZS", 7241388u, "Zeus.jpg"),
+		new Profile("Marsel", "MR", 8701819u),
+		new Profile("Thorin", "TH", 10173521u),
+		new Profile("Evelone", "EV", 6582473u),
+		new Profile("CS3NEWS", "C3", 6460827u),
+		new Profile("Freya", "FR", 5868448u),
+		new Profile("BanKs", "BK", 5722252u),
+		new Profile("Machine", "MC", 6651761u),
+		new Profile("Scrawny", "SC", 9523547u),
+		new Profile("Hawka", "HK", 5086801u),
+		new Profile("steel", "SL", 6778016u, "Without_a_Roof__steel.jpg"),
+		new Profile("voo", "VO", 7567432u),
+		new Profile("n0thing", "N0", 6537648u, "n0thing.jpg"),
+		new Profile("Shadowkek", "SK", 6320078u),
+		new Profile("Mokrivskyi", "MK", 5333889u)
 	};
 
 	internal static bool Virtual(Article article)
@@ -41,7 +56,7 @@ internal static class AuthorProfiles
 		if (article?.SenderId != "DRAFT5")
 		{
 			string text = article?.SenderKind;
-			return text == "insider" || text == "analyst" || text == "streamer" || text == "media";
+			return text == "insider" || text == "analyst" || text == "streamer" || text == "media" || text == "creator";
 		}
 		return false;
 	}
@@ -105,7 +120,7 @@ internal static class AuthorProfiles
 			string trimmed = name.Trim();
 			return trimmed.Substring(0, Math.Min(trimmed.Length, 2)).ToUpperInvariant();
 		}
-		return "EW";
+		return "EM";
 	}
 
 	internal static Color ColorFor(string name)

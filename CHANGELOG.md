@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0 — Community Edition & Polish
+
+### New Features
+- Expanded the voice roster from 23 to **38 CS2 scene profiles**, adding `Zeus`, `Marsel`, `Thorin`, `Evelone`, `CS3NEWS`, `Freya`, `BanKs`, `Machine`, `Scrawny`, `Hawka`, `steel`, `voo`, `n0thing`, `Shadowkek`, and `Mokrivskyi`, plus the new `"creator"` sender role (*Video breakdown* / *Видеоразбор*).
+- Added **102 bilingual community story cues** (`CommunityCopy`) covering matches, transfer market moves, Swiss runs, career openings, roster changes, rankings, form streaks, and career milestones, including `StRoGo` and `Evelone` watch-party takes.
+- Added specialized editorial systems: `AddMarketPerspectives` (`Marsel`, `Zeus`, `Thorin`, `StRoGo`), `MarketHeadline` / `MarketLedger`, `SeriesVoice` (carry watch, rematches, deciders, historical & damage lenses), `SwissVoice`, `MatchEditorial`, `RosterEditorial`, and `CoverOpeningEdition`.
+- Added dedicated **Market** and **Discussion** Inbox story cards in `PressRoom`, plus masked `EMSkin` Face Megapack portrait support (`heads/` and `bodies/`).
+
+### Bug Fixes & Stability (v1.2 Audit)
+- **Balanced reaction routing:** Fixed `TryCommunityEdition` shadowing `AddMarketPerspectives`, `SeriesVoice`, `SwissVoice`, `MarketReaction`, and dedicated `club-deal:` / `pause:` / `retired:` / `winner:` / `scout:` breakdowns; all 36 active contributors now rotate fairly.
+- **Context-accurate commentary:** Fixed `PitchBeat` and `VoiceTake` so retirements, roster breakups, coaching changes, and Coach of the Year awards are handled by appropriate voices instead of off-topic gameplay/replay lines.
+- **Eliminated duplicate reactions:** Prevented `CommunityReplies` from double-reacting to `awards:` (`:take:`) and Tier 1 `winner:` (`stream:final:`) stories, and fixed Coach of the Year pitch subject/priority.
+- **Live market validation:** Prevented stale "negotiations in talks" reactions when a player has already transferred or retired during market cooldown, fixed false `From → To` arrows on contract renewals and collapsed talks, and separated `"retired"` / `"free-agent"` close states from `"closed"`.
+- **Portrait fallback & caching:** Restored all 20 embedded PNG portraits (including `StRoGo` and `m3wsu`) as automatic fallbacks when `EMSkin` Face Megapack is not installed, split `head` vs `body` texture cache keys for `StRoGo`, removed dead `chopper.p.png` handling, and fixed duplicate `MS` mark (`Marsel` → `MR`).
+- **UI polish (`PressRoom`):** Added `"creator"` role label in `AuthorRail`, enabled multi-line auto-sized title wrapping + `AuthorRail` on `DiscussionPoster`, removed duplicate body headers, fixed `↗` icon overlap on `MarketPoster` / `DiscussionPoster` tiles, and restored tournament names on `SwissPoster` reaction headers.
+- **Save compatibility & null-safety:** Extended `WireState.Normalize()` to normalize `CommunityAngle`, `BoxScore.Result`, `MatchEditorial`, and `RosterEditorial` when loading v1.0 or malformed saves; resolved `chopper` (`player`) sender IDs inside `TryCommunityEdition`.
+- **Pitch logic & localization:** Fixed `match-50` map count check, `match-low-adr` zero-ADR guard, `match-tied-frags` zero-kill guard & tied-player list, full-DB lookup for `match-age`/`igl`/`awp`, `market-crowded` starter check, `roster-sixth` 5-starter check, labeled bare numbers/nicks, preserved uppercase CS acronyms (`BO3`/`BO5`/`MVP`/`ADR`/`AWP`/`IGL`) in English watch-party lines, fixed Russian pluralization (`год`/`года`/`лет`, `игрок`/`игрока`/`игроков`) and `PlayerMainRole.None` phrasing, prioritized real events over `CoverOpeningEdition`, and guarded opening-mail resets on long-career rollbacks.
+- Verified **0 broken interop references** against the latest *Esports Manager 2026* update (`2026-12-09`).
+
 ## 1.0.0 — EM Community
 
 > **Note:** Early public release — the codebase has been audited and bug-fixed, but long-term in-game playtesting is still limited, so bugs may occur.

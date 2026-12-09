@@ -9,11 +9,15 @@ namespace CS2Wire;
 
 internal sealed class WireEngine
 {
+	private sealed record Pitch(string Id, string Subject, string Fact, int Priority = 3);
+
 	private sealed record HistoricalMove(string Key, string Nick, string Destination, int Month, int Day, bool Loan, string ExpectedOrigin = "");
 
 	private sealed record MarketLead(DataPlayer Player, DataTeam Buyer, string Stage, bool Loan, int Round, int Months, int EffectiveDay, int Fee);
 
 	private sealed record MarketTake(string Title, string Body, string Voice, string Kind, string Rubric);
+
+	private static readonly Contributor[] CommunityGuests;
 
 	private static readonly MethodInfo Announced = typeof(PlayerOfYearEngine).GetMethod("IsPlaceAnnounced", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
@@ -54,6 +58,735 @@ internal sealed class WireEngine
 	internal string Club => GlobalValues.TeamId ?? "";
 
 	internal string ClubName => GlobalValues.DataTeam?.Name ?? Plugin.L("Club", "Клуб");
+
+	private static string RuYears(int n)
+	{
+		int abs = Math.Abs(n) % 100;
+		int last = abs % 10;
+		if (abs >= 11 && abs <= 14)
+		{
+			return $"{n} лет";
+		}
+		return last switch
+		{
+			1 => $"{n} год",
+			2 or 3 or 4 => $"{n} года",
+			_ => $"{n} лет",
+		};
+	}
+
+	private static string RuPlayers(int n)
+	{
+		int abs = Math.Abs(n) % 100;
+		int last = abs % 10;
+		if (abs >= 11 && abs <= 14)
+		{
+			return $"{n} игроков";
+		}
+		return last switch
+		{
+			1 => $"{n} игрок",
+			2 or 3 or 4 => $"{n} игрока",
+			_ => $"{n} игроков",
+		};
+	}
+
+	private static string LowerLead(string text)
+	{
+		if (string.IsNullOrEmpty(text))
+		{
+			return "";
+		}
+		if (text.Length >= 2 && char.IsUpper(text[0]) && char.IsLower(text[1]))
+		{
+			return char.ToLowerInvariant(text[0]) + text.Substring(1);
+		}
+		return text;
+	}
+
+	private bool TryCommunityEdition(Article topic, DataTeam team)
+	{
+		Pitch[] array = Pitches(topic, team).Where(p => CommunityCopy.Catalog.ContainsKey(p.Id)).ToArray();
+		if (array.Length == 0)
+		{
+			return false;
+		}
+		Article[] recent = State.Feed.Where(a =>
+		{
+			int age = _day - a.Day;
+			return age >= 0 && age <= 42 && !string.IsNullOrEmpty(a.CommunityAngle);
+		}).ToArray();
+		Pitch pitch = array
+			.Where(p => !recent.Any(a => a.CommunityAngle == p.Id && a.ReportTeam == topic.ReportTeam))
+			.OrderBy(p => recent.Count(a => a.CommunityAngle == p.Id))
+			.ThenByDescending(p => p.Priority)
+			.FirstOrDefault();
+		if (pitch == null)
+		{
+			return false;
+		}
+		CommunityCue cue = CommunityCopy.Catalog[pitch.Id];
+		EditorialBeat beat = PitchBeat(pitch.Id);
+		string topicAuthor = BylineFor(topic);
+		List<Contributor> pool = Contributors
+			.Where(author => author.Name != topicAuthor && author.Beats.Contains(beat))
+			.ToList();
+		if (cue.HasWatchParty)
+		{
+			foreach (Contributor wp in Contributors.Where(c => c.Name != topicAuthor && (c.Name == "StRoGo" || c.Name == "Evelone")))
+			{
+				if (!pool.Contains(wp))
+				{
+					pool.Add(wp);
+				}
+			}
+		}
+		bool watchPartyDue = cue.HasWatchParty && !recent.Any(a => (a.SenderId == "StRoGo" || a.SenderId == "Evelone") && _day - a.Day < 14);
+		Contributor contributor = pool
+			.OrderBy(c => recent.Count(a => a.SenderId == c.Name))
+			.ThenByDescending(c => watchPartyDue && (c.Name == "StRoGo" || c.Name == "Evelone"))
+			.ThenBy(c => State.Feed.Count(a => a.SenderId == c.Name && _day - a.Day >= 0 && _day - a.Day < 21))
+			.FirstOrDefault() ?? PickContributor(beat, topicAuthor);
+		if ((pitch.Id == "market-fit" || pitch.Id == "market-crowded") && topicAuthor != "OverDrive" && !recent.Any(a => a.SenderId == "OverDrive" && _day - a.Day < 14))
+		{
+			contributor = Contributors.First(author => author.Name == "OverDrive");
+		}
+		else if ((pitch.Id == "roster-sixth" || pitch.Id == "match-sweep2") && topicAuthor != "RETAKE NEWS" && !recent.Any(a => a.SenderId == "RETAKE NEWS" && _day - a.Day < 14))
+		{
+			contributor = Contributors.First(author => author.Name == "RETAKE NEWS");
+		}
+		string title = pitch.Subject + " · " + Plugin.L(cue.English, cue.Russian);
+		string take = VoiceTake(contributor, cue, pitch.Id);
+		string body = pitch.Fact + "\n\n" + take;
+		CardFigure[] figures = (topic.Card?.Figures ?? Array.Empty<CardFigure>()).Where(f => f != null).Take(5).ToArray();
+		if (figures.Length == 0 && team != null)
+		{
+			figures = new CardFigure[1] { ClubFigure(team, Plugin.L("Club", "Клуб")) };
+		}
+		string senderKind = contributor.Kind;
+		string senderId = contributor.Name;
+		string byline = contributor.Name;
+		if (senderKind == "player")
+		{
+			DataPlayer realPlayer = SpotlightPlayer(contributor.Name);
+			if (realPlayer != null)
+			{
+				senderId = realPlayer.Id;
+				byline = realPlayer.Nick ?? contributor.Name;
+			}
+			else
+			{
+				KeyValuePair<string, PlayerSnapshot> snap = State.Players.FirstOrDefault(p => p.Value?.Name != null && p.Value.Name.Equals(contributor.Name, StringComparison.OrdinalIgnoreCase));
+				if (snap.Key != null)
+				{
+					senderId = snap.Key;
+					byline = snap.Value.Name;
+				}
+				else
+				{
+					senderKind = "streamer";
+				}
+			}
+		}
+		string label = senderKind switch
+		{
+			"streamer" => Plugin.L("WATCH PARTY", "РЕАКЦИЯ В ЭФИРЕ"),
+			"media" => Plugin.L("EDITORIAL", "ИЗ РЕДАКЦИИ"),
+			"creator" => Plugin.L("REPLAY REVIEW", "РАЗБОР ПОВТОРА"),
+			"insider" => Plugin.L("MARKET TAKE", "МНЕНИЕ О СДЕЛКЕ"),
+			"player" => Plugin.L("PLAYER TAKE", "МНЕНИЕ ИГРОКА"),
+			_ => Plugin.L("DESK TAKE", "СЛОВО АНАЛИТИКУ"),
+		};
+		return Add(new Article("reaction:" + topic.Key, _day, Desk.Community, NewsSource.CS2News, title, body, topic.MyClub, 3, PendingMail: true, senderKind, senderId, Outgoing: false, Direct: false, topic.ReportTeam, new StoryCard(label, pitch.Subject, title, figures), TopicKey(topic), -1, byline, "opinion", topic.TournamentId ?? "", null, null, pitch.Id));
+	}
+
+	private static EditorialBeat PitchBeat(string id)
+	{
+		if (id == "career-coach" || id == "career-breakup")
+		{
+			return EditorialBeat.Roster;
+		}
+		string prefix = id.Split('-', 2)[0];
+		return prefix switch
+		{
+			"match" => EditorialBeat.Performance,
+			"swiss" => EditorialBeat.Swiss,
+			"market" => id.Contains("loan", StringComparison.Ordinal) ? EditorialBeat.Loan : EditorialBeat.Agreement,
+			"roster" or "open" => EditorialBeat.Roster,
+			"career" => EditorialBeat.Competition,
+			_ => EditorialBeat.Competition,
+		};
+	}
+
+	private static string VoiceTake(Contributor voice, CommunityCue cue, string id)
+	{
+		string category = id.Split('-', 2)[0];
+		if (cue.HasWatchParty)
+		{
+			string enCue = LowerLead(cue.English);
+			if (voice.Name == "StRoGo")
+			{
+				string en = category switch
+				{
+					"market" => $"Worth watching how this plays out on the server — {enCue}. Give me their first official before we judge.",
+					"swiss" => $"Pull up the deciding maps from that stage — {enCue}. The veto tells half the story.",
+					"open" => $"First note for the season: {enCue}. I want to see how it holds up in their opening series.",
+					_ => $"Pull up the replay. The part I want to see again: {enCue}.",
+				};
+				return Plugin.L(en, cue.StRoGo);
+			}
+			if (voice.Name == "Evelone")
+			{
+				string en = category switch
+				{
+					"market" => $"Chat, are we buying this move or waiting for the first official? {cue.English}.",
+					"swiss" => $"Chat, check your Pick'Em — {enCue}. Who saw that run coming?",
+					"open" => $"Season check-in, chat: {enCue}. What are we watching first?",
+					_ => $"Chat, settle this one: {enCue}. What are we watching next?",
+				};
+				return Plugin.L(en, cue.Evelone);
+			}
+		}
+		if (voice.Name == "OverDrive")
+		{
+			if (id == "market-fit")
+			{
+				return Plugin.L("Strong move on paper. The AWP role has a clear owner now. Show me their first official.", "Вот это уже замена по делу. В пятёрке одна штатная AWP, роль понятная. Теперь покажите первую официалку.");
+			}
+			if (id == "market-crowded")
+			{
+				return Plugin.L("On paper this looks like a real mess. Who gives up the role? Until they answer that, the name alone proves nothing.", "На бумаге пока полный бардак: кто отдаёт роль? Без ответа на этот вопрос громкий ник сам по себе ничего не решает.");
+			}
+			return category switch
+			{
+				"rank" or "form" or "career" => Plugin.L("The table reflects the recent stretch, not just the names on the roster. Let's see if it holds across the next event.", "Таблица отражает последний отрезок, а не громкость тегов. Посмотрим, удержат ли они это на следующем турнире."),
+				_ => Plugin.L("Show me who plays and who sits; then we can talk about whether it's an upgrade.", "Покажите, кто играет и кто садится. Тогда поговорим, апгрейд это или просто смена ников."),
+			};
+		}
+		if (voice.Name == "RETAKE NEWS")
+		{
+			if (id == "roster-sixth")
+			{
+				return Plugin.L("Unofficial office statement: all five chairs are still occupied. We will review after the first match.", "Шуточное заявление редакции: все пять кресел заняты. За шестым следим по ближайшим официалкам.");
+			}
+			if (id == "match-sweep2")
+			{
+				return Plugin.L("Editorial notice: today's third map has been cancelled for lack of demand.", "Шуточное заявление редакции: третья карта сегодня отменена за отсутствием спроса.");
+			}
+			return Plugin.L("Keep this one for the next comparison. Which side would you take today?", "Сохраняем для следующего сравнения. Как бы вы сейчас поставили эту пару?");
+		}
+		return voice.Name switch
+		{
+			"Shadowkek" => Plugin.L("Put it in the predictions. I want to see how many people change their pick after this one.", "Несите в прогнозы. Хочу посмотреть, сколько человек после этого поменяет свой пик."),
+			"Freya" => Plugin.L("The useful question for the desk is what carries over when they face their next opponent.", "Вопрос для студии: что из этого переносится на следующего соперника?"),
+			"BanKs" => category switch
+			{
+				"market" => Plugin.L("My first question to both sides would be how fast this deal turns into actual server time.", "Первый вопрос к сторонам: как быстро эта договорённость превратится в реальные матчи в основе?"),
+				_ => Plugin.L("My first question to the team would be which part was discussed before the change.", "Первый вопрос команде: о чём договорились до перестановки и что ещё предстоит решить?"),
+			},
+			"Hawka" => Plugin.L("Start with the maps each side was willing to leave in. It gives you a better question for the next veto.", "Я бы начал с карт, которые обе стороны оставили на вето. На следующем вето будет что сравнить."),
+			"steel" => category switch
+			{
+				"career" => Plugin.L("A staff or lineup reset takes structure before it shows up in results. Watch the map pool after the dust settles.", "Перестройка штаба или состава сначала проявляется в структуре, а уже потом в результатах. Смотрим, как изменится маппул."),
+				_ => Plugin.L("Look for who calls the reset when the first plan breaks down.", "Посмотрите, кто перехватывает коллы, когда первый план раунда уже развалился."),
+			},
+			"Machine" => Plugin.L("Replay the stretch when the score could still swing. That is where the result gets its shape.", "Пересмотрел бы отрезок, когда счёт ещё мог качнуться в обе стороны. Там и решалась серия."),
+			"Scrawny" => category switch
+			{
+				"rank" or "form" or "career" => Plugin.L("Zoom out to the full stretch of events — that is where this story gets its weight.", "Отдалите масштаб на весь отрезок турниров — именно там эта история обретает вес."),
+				_ => Plugin.L("Keep the two score lines beside each other. The difference is where this story starts.", "Откройте оба счёта рядом. История начинается с того, насколько разными получились эти цифры."),
+			},
+			"n0thing" => category switch
+			{
+				"roster" or "open" or "career" => Plugin.L("Give a new setup a few officials to settle in — structure and chemistry show up first in the messy mid-rounds.", "Обновлённой команде нужно несколько официалок, чтобы всё улеглось — структура и химия первыми видны в сложных мидраундах."),
+				_ => Plugin.L("Watch the player beside the first contact. The trade usually explains more than the highlight.", "Смотрите на игрока рядом с первым контактом. По размену часто видно больше, чем по хайлайту."),
+			},
+			"voo" => Plugin.L("Take one playable situation from the replay and test how often it repeats.", "Выберите одну ситуацию из повтора и проверьте, сколько раз она реально повторилась."),
+			"CS3NEWS" => category switch
+			{
+				"rank" or "form" => Plugin.L("Updated standings and recent series streaks are already on the career table.", "Обновлённые позиции и серии матчей уже зафиксированы в таблице карьеры."),
+				_ => Plugin.L("Next stops and possible opponents are on the tournament page.", "Кто ждёт дальше, уже можно посмотреть в сетке турнира."),
+			},
+			"Mokrivskyi" => Plugin.L("I'd watch the next match with this in mind; that's the one I'd put on stream.", "Следующий матч я бы включил именно из-за этого. Вот там и посмотрим, куда всё повернёт."),
+			"Thorin" => Plugin.L("Put this result next to the rest of the season before writing the headline — context is what separates a peak from a run.", "Поставьте этот результат рядом с остальным сезоном, прежде чем делать выводы — контекст отличает вспышку от стабильной серии."),
+			"Zeus" => Plugin.L("When the plan breaks down mid-round, you see immediately whether the five actually trust the caller.", "Когда план ломается посреди раунда, сразу видно, доверяет ли пятёрка капитану на самом деле."),
+			"Marsel" => Plugin.L("Look at the roles and positions before the names — fit decides whether the five gets stronger.", "Смотрите на роли и позиции, а не только на громкость ников — именно баланс решает, станет ли пятёрка сильнее."),
+			"SPUNJ" => Plugin.L("Give it two tournaments before crowning or writing anyone off — the map pool always catches up.", "Дайте этому составу пару турниров, прежде чем выносить приговор — маппул всегда расставляет всё по местам."),
+			"Pimp" => Plugin.L("One data point is a story, two in a row is a trend. Let's see what shows up in the next series.", "Один матч — это повод, два подряд — уже тенденция. Посмотрим, что они покажут в следующей серии."),
+			"launders" => Plugin.L("The box score is the start, not the finish — check how much space was created before the kills happened.", "Таблица — это только начало. Интереснее, сколько пространства команда создала до самих фрагов."),
+			"Bleh" => Plugin.L("Track the map veto into the next event — teams rarely hide their comfort picks for long.", "Следите за вето на следующем турнире — команды редко долго прячут свои удобные карты."),
+			"YNk" => Plugin.L("The real test is the first match after opponents have had time to prepare for this exact look.", "Настоящая проверка — первый матч, когда соперники уже успеют подготовиться именно под этот расклад."),
+			"kassad" => Plugin.L("Either the structure works under pressure or changes come sooner than people expect.", "Либо структура держится под давлением, либо перемены придут быстрее, чем все думают."),
+			"Mauisnake" => Plugin.L("Match the roles against the top contenders — that tells you the real ceiling here.", "Сравните распределение ролей с главными фаворитами — так сразу понятен реальный потолок команды."),
+			"striker" => Plugin.L("Worth keeping in the notebook for the season review once a larger sample is in.", "Стоит отложить эту заметку до обзора сезона, когда наберётся дистанция покрупнее."),
+			"chopper" => Plugin.L("On the server it comes down to communication in the tight rounds — we'll see how they handle it next time.", "На сервере всё упирается в коммуникацию в близких раундах — посмотрим, как они справятся в следующей игре."),
+			"KRL" or "NeL" or "harumi" or "Alejandro Gomis" or "DRAFT5" => Plugin.L("Keep an eye on the next official roster sheet — that is where paper plans become reality.", "Следим за ближайшей официальной заявкой — именно там планы на бумаге становятся реальностью."),
+			_ => Plugin.L("Worth revisiting once the next official match gives us another point of comparison.", "К этому раскладу стоит вернуться после следующей официалки — будет с чем сравнить."),
+		};
+	}
+
+	private void CoverOpeningEdition(DataTeam team)
+	{
+		int num = _day - State.StartDay;
+		if (State.StartDay <= 0 || num < 1 || num > 9)
+		{
+			return;
+		}
+		string key = $"opening-edition:{(num - 1) / 3}";
+		if (State.Feed.Any(a => a.Key == "reaction:" + key || (a.Key.StartsWith("reaction:", StringComparison.Ordinal) && _day - a.Day >= 0 && _day - a.Day < 3)))
+		{
+			return;
+		}
+		Article article = State.Feed.FirstOrDefault(a => a.Key == "community:opening" && a.Day - State.StartDay >= 0 && a.Day - State.StartDay <= 2);
+		if (article != null)
+		{
+			TryCommunityEdition(article with
+			{
+				Key = key,
+				Thread = article.Key
+			}, team);
+		}
+	}
+
+	private List<Pitch> Pitches(Article topic, DataTeam team)
+	{
+		List<Pitch> pitches = new List<Pitch>();
+		string teamName = team?.Name ?? topic.Card?.Title ?? topic.ReportTeam;
+		CardFigure[] array = topic.Card?.Figures ?? Array.Empty<CardFigure>();
+		CardFigure playerFigure = array.FirstOrDefault(f => f?.Kind == "player");
+		CardFigure coachFigure = array.FirstOrDefault(f => f?.Kind == "coach");
+		string playerOrTeam = playerFigure?.Label ?? teamName;
+		string lead = topic.Title ?? "";
+		if (topic.Key.StartsWith("match:", StringComparison.Ordinal))
+		{
+			MatchPitches(topic, pitches);
+		}
+		else if (topic.Market != null)
+		{
+			MarketPitches(topic, teamName, playerOrTeam, pitches);
+		}
+		else if (topic.Key.StartsWith("opening-edition:", StringComparison.Ordinal))
+		{
+			OpeningPitches(team, teamName, pitches);
+		}
+		else if (topic.Key.StartsWith("swiss:", StringComparison.Ordinal) && array.Length >= 3)
+		{
+			string recordText = array[1]?.Label?.Replace('–', ':').Replace('-', ':');
+			string scoreDetail = array[2]?.Detail;
+			Dictionary<string, string> map = new Dictionary<string, string>
+			{
+				["3:0"] = "swiss-clean",
+				["3:1"] = "swiss-one-loss",
+				["3:2"] = "swiss-last-life",
+				["2:3"] = "swiss-short",
+				["1:3"] = "swiss-one-win",
+				["0:3"] = "swiss-out"
+			};
+			if (recordText != null && map.TryGetValue(recordText, out string id))
+			{
+				pitches.Add(new Pitch(id, teamName, $"{lead}\n{array[2]?.Label} · {scoreDetail}", 8));
+			}
+		}
+		else if (topic.RosterEditorial is { } roster)
+		{
+			Flag("roster-swap", roster.Added == 1 && roster.Removed == 1);
+			Flag("roster-reset", roster.Added >= 3);
+			Flag("roster-core", roster.Core == 4 && roster.Added == 1);
+			Flag("roster-caller", roster.ChangedCaller && !string.IsNullOrEmpty(roster.Captain), $"IGL: {roster.Captain}");
+			Flag("roster-sniper", roster.Added >= 1 && !string.IsNullOrEmpty(roster.Sniper), $"AWPer: {roster.Sniper}");
+			Flag("roster-sixth", roster.ReserveOnly && roster.Core == 5);
+			Flag("roster-depth", roster.Bench >= 2, Plugin.L($"{roster.Bench} players outside the five.", $"Вне основы: {RuPlayers(roster.Bench)}."));
+			Flag("roster-vacancy", roster.Core + roster.Added < 5);
+		}
+		else if (topic.Key.StartsWith("rank:", StringComparison.Ordinal))
+		{
+			int[] ranks = (topic.Card?.Subtitle ?? "").Split('→').Select(part => int.TryParse(part.Trim(' ', '#'), out int r) ? r : 0).ToArray();
+			if (ranks.Length == 2 && ranks.All(r => r > 0))
+			{
+				int before = ranks[0];
+				int after = ranks[1];
+				Flag("rank-top5", before > 5 && after <= 5);
+				Flag("rank-top10", before > 10 && after <= 10);
+				Flag("rank-leader", before > 1 && after == 1, null, null, 6);
+				Flag("rank-drop", before <= 10 && after > 10);
+				Flag("rank-jump", before - after >= 6);
+				Flag("rank-fall", after - before >= 6);
+			}
+		}
+		else if (topic.Key.StartsWith("form:", StringComparison.Ordinal))
+		{
+			if (array.Length != 0 && array[0]?.Id == topic.ReportTeam)
+			{
+				Flag("form-hot", array[0].Detail == "5–0");
+				Flag("form-cold", array[0].Detail == "0–5");
+			}
+		}
+		else
+		{
+			bool isCoachAward = topic.Key.StartsWith("awards:", StringComparison.Ordinal) && coachFigure != null;
+			Flag("career-coach", topic.Key.StartsWith("coach:", StringComparison.Ordinal));
+			Flag("career-retired", topic.Key.StartsWith("retired:", StringComparison.Ordinal), null, playerOrTeam);
+			Flag("career-breakup", topic.Key.StartsWith("pause:", StringComparison.Ordinal));
+			Flag("career-trophy", topic.Key.StartsWith("winner:", StringComparison.Ordinal));
+			Flag("career-mvp", topic.Key.StartsWith("winner:", StringComparison.Ordinal) && playerFigure != null, $"MVP: {playerFigure?.Label}", playerOrTeam, 4);
+			Flag("career-coach-award", isCoachAward, null, coachFigure?.Label ?? teamName, 5);
+			Flag("career-award", topic.Key.StartsWith("awards:", StringComparison.Ordinal) && topic.Evidence == "record" && !isCoachAward, null, playerOrTeam);
+		}
+		return pitches;
+
+		void Flag(string id, bool condition, string extra = null, string subject = null, int priority = 3)
+		{
+			if (condition)
+			{
+				pitches.Add(new Pitch(id, subject ?? teamName, string.IsNullOrWhiteSpace(extra) ? lead : (lead + "\n" + extra), priority));
+			}
+		}
+	}
+
+	private void MatchPitches(Article topic, List<Pitch> pitches)
+	{
+		SeriesBoxScore score = topic.BoxScore;
+		MatchEditorial match = topic.MatchEditorial;
+		if (score?.Winner == null || score.Loser == null)
+		{
+			return;
+		}
+		ScorePlayer[] winners = score.Winner.Players?.Where(p => p != null).ToArray() ?? Array.Empty<ScorePlayer>();
+		ScorePlayer[] losers = score.Loser.Players?.Where(p => p != null).ToArray() ?? Array.Empty<ScorePlayer>();
+		ScorePlayer[] all = winners.Concat(losers).ToArray();
+		ScorePlayer top = all.OrderByDescending(p => p.Kills).FirstOrDefault();
+		ScorePlayer topAdr = all.Where(p => float.IsFinite(p.Adr)).MaxBy(p => p.Adr);
+		ScorePlayer topDiff = all.MaxBy(p => p.Kills - p.Deaths);
+		ScorePlayer mvp = all.FirstOrDefault(p => p.Id == match?.Mvp);
+		string scoreLine = $"{score.Winner.Name} {score.Result ?? ""} {score.Loser.Name}".Trim();
+		string mapsLine = string.Join(" · ", match?.Maps ?? Array.Empty<string>());
+		string fact = mapsLine.Length == 0 ? scoreLine : (scoreLine + "\n" + mapsLine);
+		string[] parts = (score.Result ?? "").Split(':');
+		int won = (parts.Length == 2 && int.TryParse(parts[0], out int w)) ? w : 0;
+		int lost = (parts.Length == 2 && int.TryParse(parts[1], out int l)) ? l : 0;
+		int totalMaps = won + lost;
+		Flag("match-bo1", won == 1 && lost == 0);
+		Flag("match-sweep2", won == 2 && lost == 0);
+		Flag("match-sweep3", won == 3 && lost == 0);
+		Flag("match-decider3", won == 2 && lost == 1);
+		Flag("match-decider5", won == 3 && lost == 2);
+		Flag("match-long4", won == 3 && lost == 1);
+		Flag("match-reverse2", match?.ReverseSweep == true && won == 2, null, null, 7);
+		Flag("match-reverse3", match?.ReverseSweep == true && won == 3, null, null, 9);
+		Flag("match-ot", match?.Overtime ?? false, null, null, 6);
+		Flag("match-final", match?.Final ?? false, null, null, 7);
+		Flag("match-playoffs", match?.Playoff == true && !match.Final);
+		Flag("match-major", match?.Major ?? false);
+		Flag("match-upset", match?.Upset ?? false, null, (match != null && match.WinnerRank > 0 && match.LoserRank > 0) ? $"#{match.WinnerRank} ↔ #{match.LoserRank}" : null, 8);
+		Flag("match-top5", match != null && match.WinnerRank >= 1 && match.WinnerRank <= 5 && match.LoserRank >= 1 && match.LoserRank <= 5);
+		Flag("match-rematch", State.Feed.Any(previous =>
+		{
+			int delta = topic.Day - previous.Day;
+			return delta > 0 && delta <= 45 && previous.BoxScore?.Winner?.Id == score.Loser.Id && previous.BoxScore?.Loser?.Id == score.Winner.Id;
+		}), null, null, 7);
+		Flag("match-mvp", mvp != null, mvp);
+		Flag("match-losing-mvp", mvp != null && losers.Contains(mvp), mvp, null, 8);
+		Flag("match-top-loser", top != null && losers.Contains(top), top);
+		Flag("match-plus20", topDiff != null && topDiff.Kills - topDiff.Deaths >= 20, topDiff);
+		Flag("match-adr100", topAdr != null && topAdr.Adr >= 100f, topAdr);
+		Flag("match-50", top != null && top.Kills >= 50 && totalMaps >= 1 && totalMaps <= 3, top, null, 6);
+		Flag("match-carry", TryCarry(score, out ScorePlayer carryLead, out int share, out _), carryLead, Plugin.L($"{share}% of team kills", $"{share}% фрагов команды"), 8);
+		Flag("match-duo", winners.Count(p => p.Kills - p.Deaths >= 10) == 2);
+		Flag("match-five", winners.Length == 5 && winners.All(p => p.Kills >= p.Deaths));
+		Flag("match-edge", winners.Length == 5 && winners.Count(p => p.Kills > p.Deaths) == 1);
+		Flag("match-adr-loser", topAdr != null && topAdr.Adr >= 70f && losers.Contains(topAdr), topAdr);
+		int mvpAge = mvp == null ? 0 : (DataBase<DataPlayers, DataPlayer>.Get(mvp.Id)?.Age ?? (State.Players.TryGetValue(mvp.Id, out PlayerSnapshot mvpSnap) ? mvpSnap.Age : 0));
+		Flag("match-age", mvp != null && mvpAge > 0 && mvpAge <= 20, mvp, mvpAge > 0 ? Plugin.L($"Age {mvpAge}", RuYears(mvpAge)) : null);
+		bool diffIsIgl = topDiff != null && (DataBase<DataPlayers, DataPlayer>.Get(topDiff.Id)?.IsIGL ?? (State.Players.TryGetValue(topDiff.Id, out PlayerSnapshot iglSnap) && iglSnap.Captain));
+		Flag("match-igl", topDiff != null && topDiff.Kills - topDiff.Deaths >= 10 && diffIsIgl, topDiff);
+		bool adrIsAwp = topAdr != null && (IsAwper(DataBase<DataPlayers, DataPlayer>.Get(topAdr.Id)?.MainRole ?? PlayerMainRole.None) || (State.Players.TryGetValue(topAdr.Id, out PlayerSnapshot awpSnap) && (awpSnap.Role?.Contains("AWPer", StringComparison.Ordinal) ?? false)));
+		Flag("match-awp", topAdr != null && topAdr.Adr >= 85f && adrIsAwp, topAdr);
+		Flag("match-low-adr", all.Length == 10 && topAdr != null && topAdr.Adr > 0f && topAdr.Adr < 90f, topAdr);
+		Flag("match-quiet-mvp", mvp != null && top != null && top.Id != mvp.Id && mvp.Kills < top.Kills, mvp);
+		ScorePlayer[] tiedTop = (top != null && top.Kills > 0) ? all.Where(p => p.Kills == top.Kills).ToArray() : Array.Empty<ScorePlayer>();
+		Flag("match-tied-frags", tiedTop.Length > 1, top, tiedTop.Length > 1 ? Plugin.L($"Tied on {top.Kills} kills: {string.Join(", ", tiedTop.Select(p => p.Name))}", $"Делят первое место ({top.Kills} фрагов): {string.Join(", ", tiedTop.Select(p => p.Name))}") : null);
+
+		void Flag(string id, bool condition, ScorePlayer player = null, string extra = null, int priority = 3)
+		{
+			if (condition)
+			{
+				string line = player == null ? "" : $"\n{player.Name} · {player.Kills}–{player.Deaths} · {player.Adr:F1} ADR";
+				pitches.Add(new Pitch(id, player?.Name ?? score.Winner.Name, fact + line + (string.IsNullOrWhiteSpace(extra) ? "" : ("\n" + extra)), priority));
+			}
+		}
+	}
+
+	private void MarketPitches(Article topic, string team, string player, List<Pitch> pitches)
+	{
+		MarketDetails market = topic.Market;
+		if (market == null)
+		{
+			return;
+		}
+		MarketStory marketStory = State.MarketStories.FirstOrDefault(story => story.Key == TopicKey(topic));
+		bool registered = market.Status == "registered" && topic.Evidence == "record";
+		bool agreed = market.Status == "agreed";
+		bool activeTalks = market.Status == "talks" || market.Status == "agreed" || market.Status == "listed";
+		bool loan = market.Loan;
+		PlayerSnapshot[] destStarters = State.Players.Values.Where(p => p.Main && p.Team == market.To).ToArray();
+		State.Players.TryGetValue(market.Player, out PlayerSnapshot profile);
+		bool hasRole = !string.IsNullOrEmpty(profile?.Role) && profile.Role != "unspecified" && profile.Role != "роль не указана";
+		bool destCovered = !string.IsNullOrEmpty(market.To) && State.CoveredTeams.Contains(market.To);
+		bool isAwp = profile?.Role?.Contains("AWPer", StringComparison.Ordinal) == true;
+		int sameRoleCount = hasRole ? destStarters.Count(p => p.Name != profile.Name && p.Role == profile.Role) : 0;
+		bool atDestMain = profile != null && profile.Main && profile.Team == market.To;
+		string context = topic.Title ?? "";
+		bool showArrow = (registered || agreed || market.Status == "talks") && !string.IsNullOrEmpty(market.From) && !string.IsNullOrEmpty(market.To);
+		if (showArrow)
+		{
+			context += "\n" + TeamName(market.From) + " → " + TeamName(market.To);
+		}
+		Flag("market-official", registered && !loan);
+		Flag("market-loan-on", registered && loan);
+		Flag("market-loan-agreed", agreed && loan);
+		Flag("market-agreed", agreed && !loan);
+		Flag("market-talks", market.Status == "talks" && !loan);
+		Flag("market-loan-talks", market.Status == "talks" && loan);
+		Flag("market-listed", market.Status == "listed" && !loan);
+		Flag("market-loan-list", market.Status == "listed" && loan);
+		Flag("market-two", market.Status == "talks" && marketStory?.Suitors?.Length >= 2, 6);
+		Flag("market-renewed", market.Status == "renewed");
+		Flag("market-closed", market.Status == "closed");
+		Flag("market-fit", registered && !loan && destCovered && atDestMain && isAwp && destStarters.Length == 5 && sameRoleCount == 0 && destStarters.Count(p => p.Role?.Contains("AWPer", StringComparison.Ordinal) ?? false) == 1, 9);
+		Flag("market-crowded", registered && !loan && destCovered && atDestMain && isAwp && destStarters.Length == 5 && destStarters.Count(p => p.Role?.Contains("AWPer", StringComparison.Ordinal) ?? false) >= 2, 9);
+		Flag("market-fee", !loan && market.Fee > 0 && (agreed || registered), 5, Plugin.L($"Fee: {market.Fee:N0}", $"Сумма сделки: {market.Fee:N0}"));
+		Flag("market-loan-fee", market.Fee > 0 && loan && (agreed || registered), 6, Plugin.L($"Loan fee: {market.Fee:N0}", $"Сумма аренды: {market.Fee:N0}"));
+		Flag("market-loan-short", loan && (activeTalks || registered) && market.Months > 0 && market.Months <= 3, 4, Plugin.L($"{market.Months} mo.", $"{market.Months} мес."));
+		Flag("market-loan-season", loan && (activeTalks || registered) && market.Months >= 6, 4, Plugin.L($"{market.Months} mo.", $"{market.Months} мес."));
+		Flag("market-date", agreed && market.EffectiveDay > topic.Day, 4, DisplayDate(market.EffectiveDay));
+		Flag("market-vacancy", destCovered && agreed && destStarters.Length >= 3 && destStarters.Length < 5, 4, Plugin.L($"{destStarters.Length}/5 starters", $"{destStarters.Length}/5 в основе"));
+		string ageExtra = profile == null ? null : Plugin.L($"Age {profile.Age}", RuYears(profile.Age));
+		Flag("market-rookie", registered && profile != null && profile.Age > 0 && profile.Age <= 20, 4, ageExtra);
+		Flag("market-veteran", registered && profile != null && profile.Age >= 30, 4, ageExtra);
+		Flag("market-bench", registered && profile != null && !profile.Main && profile.Team == market.To);
+		Flag("market-bench-origin", activeTalks && profile != null && !profile.Main && profile.Team == market.From);
+		Flag("market-caller", registered && profile != null && profile.Captain && profile.Team == market.To);
+
+		void Flag(string id, bool condition, int priority = 3, string text = null)
+		{
+			if (condition)
+			{
+				pitches.Add(new Pitch(id, player ?? team, context + (string.IsNullOrWhiteSpace(text) ? "" : ("\n" + text)), priority));
+			}
+		}
+	}
+
+	private void OpeningPitches(DataTeam club, string team, List<Pitch> pitches)
+	{
+		PlayerSnapshot[] squad = State.Players.Values.Where(p => p.Team == Club && !p.Retired).ToArray();
+		PlayerSnapshot[] starters = squad.Where(p => p.Main).ToArray();
+		PlayerSnapshot[] bench = squad.Where(p => !p.Main).ToArray();
+		PlayerSnapshot captain = starters.FirstOrDefault(p => p.Captain);
+		PlayerSnapshot[] awpers = starters.Where(p => p.Role?.Contains("AWPer", StringComparison.Ordinal) ?? false).ToArray();
+		int[] ages = starters.Where(p => p.Age > 0).Select(p => p.Age).ToArray();
+		string starterNames = string.Join(", ", starters.Select(p => p.Name));
+		int rank = State.Ranks.GetValueOrDefault(Club);
+		int loans = squad.Count(p => !string.IsNullOrEmpty(p.LoanParent) && p.LoanParent != Club);
+		int youngCount = ages.Count(age => age <= 21);
+		int vetCount = ages.Count(age => age >= 29);
+		int daySinceStart = _day - State.StartDay;
+		Flag("open-five", daySinceStart == 1 && starters.Length == 5, starterNames);
+		Flag("open-caller", captain != null, captain?.Name);
+		Flag("open-awp", awpers.Length == 1, awpers.FirstOrDefault()?.Name);
+		Flag("open-no-awp", awpers.Length == 0 && starters.Length == 5, starterNames);
+		Flag("open-two-awp", awpers.Length >= 2, string.Join(", ", awpers.Select(p => p.Name)));
+		Flag("open-short", starters.Length > 0 && starters.Length < 5, Plugin.L($"{starters.Length}/5 starters", $"{starters.Length}/5 в основе"));
+		Flag("open-bench", bench.Length >= 1, string.Join(", ", bench.Select(p => p.Name).Take(6)));
+		Flag("open-youth", youngCount >= 3, Plugin.L($"{youngCount} players aged 21 or younger.", $"Игроков не старше 21 года: {youngCount}."));
+		Flag("open-veterans", vetCount >= 3, Plugin.L($"{vetCount} players aged 29 or older.", $"Игроков от 29 лет: {vetCount}."));
+		Flag("open-mix", youngCount >= 1 && vetCount >= 1, Plugin.L($"Starter ages: {string.Join(", ", ages)}", $"Возраст основы: {string.Join(", ", ages)}"));
+		Flag("open-top", rank > 0 && rank <= 5, Plugin.L($"World rank: #{rank}", $"Мировой рейтинг: #{rank}"));
+		Flag("open-challenger", rank >= 6 && rank <= 20, Plugin.L($"World rank: #{rank}", $"Мировой рейтинг: #{rank}"));
+		Flag("open-unranked", rank == 0 && State.Ranks.Count > 0, Plugin.L("Outside the ranking sample.", "Клуб вне текущей выборки рейтинга."));
+		Flag("open-loan", loans > 0, Plugin.L($"Players on loan: {loans}.", $"Игроков в аренде: {loans}."));
+		Flag("open-no-bench", starters.Length == 5 && bench.Length == 0, starterNames);
+		Flag("open-flex", starters.Any(p => p.Role == "AWPer / Rifler"), string.Join(", ", starters.Where(p => p.Role == "AWPer / Rifler").Select(p => p.Name)));
+		if (daySinceStart >= 4 && club?.RecentSeriesResults?.Count >= 3)
+		{
+			Flag("open-form", condition: true, RecentForm(club));
+		}
+
+		void Flag(string id, bool condition, string text)
+		{
+			if (condition && !string.IsNullOrWhiteSpace(text))
+			{
+				pitches.Add(new Pitch(id, team, team + "\n" + text));
+			}
+		}
+	}
+
+	private static string MarketHeadline(string voice, string player, string from, string to, string stage, bool loan, bool rivals, string fallback)
+	{
+		if (stage == "listed")
+		{
+			if (voice == "harumi" && !loan)
+			{
+				return Plugin.L(from + " put " + player + " on the market", from + " выставляет " + player + " на трансферный лист");
+			}
+			if (voice == "OverDrive" && !loan)
+			{
+				return Plugin.L(player + " is available. Who has a spot?", player + " доступен. У кого есть место в основе?");
+			}
+			return fallback;
+		}
+		if (stage == "agreed")
+		{
+			if (voice == "KRL" && loan)
+			{
+				return Plugin.L(to + " agree loan terms for " + player, $"{to} и {from} согласовали аренду {player}");
+			}
+			if (voice == "NeL" && !loan)
+			{
+				return Plugin.L(player + " to " + to + ": clubs agree terms", player + " → " + to + ". Клубы договорились");
+			}
+			return fallback;
+		}
+		if (loan || rivals || string.IsNullOrWhiteSpace(to))
+		{
+			return fallback;
+		}
+		return voice switch
+		{
+			"OverDrive" => Plugin.L(to + " want " + player + ". Where does he fit?", to + " нацелилась на " + player + ". Куда его ставить?"),
+			"harumi" => Plugin.L($"{to} in talks with {from} for {player}", $"{to} ведёт переговоры с {from} по {player}"),
+			"KRL" => Plugin.L(player + " on the radar at " + to, player + " в поле зрения " + to),
+			"Alejandro Gomis" => Plugin.L($"{to} approach {from} over {player}", $"{to} связалась с {from} по трансферу {player}"),
+			_ => fallback,
+		};
+	}
+
+	private static string MarketLedger(string voice, string facts, string fit, string terms, string otherSide, string form)
+	{
+		string[] parts = voice switch
+		{
+			"OverDrive" => new string[4] { facts, fit, otherSide, terms },
+			"KRL" => new string[4] { facts, Block(Plugin.L("Terms", "Условия"), terms), fit, otherSide },
+			"harumi" => new string[4] { facts, otherSide, Block(Plugin.L("Starting five", "Что с основой"), fit), terms },
+			"NeL" => new string[4] { facts, terms, otherSide, fit },
+			"Alejandro Gomis" => new string[3] { facts, terms, Block(Plugin.L("Squad context", "Что это значит для состава"), fit) },
+			"DRAFT5" => new string[4] { facts, form, fit, terms },
+			_ => new string[4] { facts, fit, terms, otherSide },
+		};
+		return string.Join("\n\n", parts.Where(p => p.Length > 0).Distinct());
+
+		static string Block(string name, string value)
+		{
+			return value.Length != 0 ? (name + "\n" + value) : "";
+		}
+	}
+
+	private static void AddMarketPerspectives(DataPlayer player, DataTeam origin, DataTeam buyer, DataPlayer captain, DataPlayer awper, int size, MarketDetails file, Action<string, string, string, string> note)
+	{
+		if (buyer == null)
+		{
+			return;
+		}
+		string nick = player.Nick;
+		string name = buyer.Name;
+		if (!file.Loan && size == 5)
+		{
+			string rolePartEn = player.MainRole != PlayerMainRole.None ? $" as {RoleName(player.MainRole)}" : "";
+			string rolePartRu = player.MainRole != PlayerMainRole.None ? $" как {RoleName(player.MainRole)}" : "";
+			note("Marsel", "analyst", Plugin.L($"Would {nick} improve {name}'s five?", $"Усилит ли {nick} пятёрку {name}?"), Plugin.L($"I would compare the jobs before comparing the names. {name} already have a full five. If the idea is to add {nick}{rolePartEn}, decide which job changes on the server and what the incoming player will actually get to do.", $"На бумаге у {name} уже есть пятёрка. Если брать {nick}{rolePartRu}, мне интересно, какая задача в команде изменится. Сравнивать двоих по никам бессмысленно, пока мы не знаем, кто будет открывать раунд, а кто играть на размене."));
+		}
+		if (captain != null && player.IsIGL)
+		{
+			note("Zeus", "analyst", Plugin.L(name + ": who makes the call at 30 seconds?", name + " — кто коллит, когда остаётся 30 секунд?"), Plugin.L(captain.Nick + " is the current caller and " + nick + " has the same designation. They can share preparation, but somebody still has to own the decision when the default breaks down.", $"Сейчас коллит {captain.Nick}, а у {nick} тоже есть опыт IGL. Подготовку можно делить хоть на двоих. Посмотрим, кто будет решать, куда идти, когда дефолт развалился и на таймере 30 секунд."));
+		}
+		if (!file.Loan && awper == null && IsAwper(player.MainRole))
+		{
+			note("Thorin", "analyst", Plugin.L(name + "'s opening with the AWP", "Что " + name + " может получить с новым AWPer"), Plugin.L(name + " have no designated AWPer in the current five. That gives " + nick + " a clear purpose on paper. The test is whether the team's strongest maps give the AWP time and space before the first duel.", $"У {name} сейчас нет штатного AWPer в основе. У варианта с {nick} хотя бы есть понятная логика. На сильных картах сразу будет видно, сколько пространства команда готова отдать снайперу до первой дуэли."));
+		}
+		if (size == 5 && !file.Loan && file.Status != "agreed")
+		{
+			note("StRoGo", "streamer", Plugin.L(nick + " to " + name + "? I'd see the five first", nick + " в " + name + "? Сначала покажите пятёрку"), Plugin.L($"This is still a move to discuss. {origin.Name} have the player and {name} have five starters. Give me their first map with {nick} and I can tell you which pair I actually want to watch.", $"Пока обсуждаем вариант. {nick} всё ещё в {origin.Name}, у {name} пять игроков основы. Вот когда выйдут с ним на карту, будет что смотреть: кого поставят рядом и как эта пара сыграет на размене."));
+		}
+	}
+
+	private static bool TryCarry(SeriesBoxScore score, out ScorePlayer lead, out int share, out int gap)
+	{
+		lead = null;
+		share = (gap = 0);
+		ScorePlayer[] players = score?.Winner?.Players?.Where(p => p != null && p.Kills >= 0).OrderByDescending(p => p.Kills).ToArray();
+		if (players == null || players.Length != 5)
+		{
+			return false;
+		}
+		int total = players.Sum(p => p.Kills);
+		if (total < 50)
+		{
+			return false;
+		}
+		lead = players[0];
+		share = (int)Math.Round(100.0 * (double)lead.Kills / (double)total);
+		gap = lead.Kills - players[1].Kills;
+		return share >= 29 && gap >= 8 && lead.Kills - lead.Deaths >= 8;
+	}
+
+	private (string Title, string Body, string Label) SeriesVoice(Contributor contributor, Article topic, string player, string verifiedStats, string defaultTake)
+	{
+		SeriesBoxScore score = topic.BoxScore;
+		string winnerName = score?.Winner?.Name ?? "";
+		string loserName = score?.Loser?.Name ?? "";
+		string result = score?.Result ?? "";
+		if (TryCarry(score, out ScorePlayer lead, out int share, out int gap))
+		{
+			string carryLine = Plugin.L($"{lead.Name} put up {lead.Kills} kills, {share}% of {winnerName}'s total and {gap} ahead of the next teammate.", $"{lead.Name} сделал {lead.Kills} фрагов. Это {share}% всех убийств {winnerName} и на {gap} больше, чем у ближайшего тиммейта.");
+			return (Plugin.L(lead.Name + " pulls ahead of the five", lead.Name + " оторвался от всей пятёрки"), carryLine + "\n\n" + Plugin.L($"{winnerName} beat {loserName} {result}. ", $"{winnerName} закрыла {loserName} со счётом {result}. ") + defaultTake, Plugin.L("CARRY WATCH", "КТО ТАЩИЛ"));
+		}
+		if (score?.Winner != null && score.Loser != null)
+		{
+			Article prev = State.Feed
+				.Where(a => a.Key.StartsWith("match:", StringComparison.Ordinal) && topic.Day - a.Day > 0 && topic.Day - a.Day <= 45 && a.BoxScore?.Winner?.Id == score.Loser.Id && a.BoxScore?.Loser?.Id == score.Winner.Id)
+				.MaxBy(a => a.Day);
+			if (prev != null)
+			{
+				return (Plugin.L(winnerName + " take their revenge against " + loserName, winnerName + " берёт реванш у " + loserName), Plugin.L($"On {DisplayDate(prev.Day)}, {loserName} won {prev.BoxScore.Result}. This time {winnerName} win {result}.", $"{DisplayDate(prev.Day)} сильнее была {loserName} — {prev.BoxScore.Result}. Теперь серию забрала {winnerName} — {result}.") + "\n\n" + defaultTake, Plugin.L("THE REMATCH", "РЕВАНШ"));
+			}
+		}
+		if (winnerName.Length > 0 && loserName.Length > 0 && (result == "2:1" || result == "3:2"))
+		{
+			string deciderLine = contributor.Kind == "streamer"
+				? Plugin.L("I'd put the replay straight on the decider. Which of these two would you take in a rematch?", "Я бы включил сразу десайдер. Кого забрали бы в прогноз на реванш?")
+				: Plugin.L("Keep the map split beside the individual numbers. The decider tells you more about this matchup than the overall frag lead.", "Сверьте личные цифры с результатами по картам. Для этой пары десайдер даст больше контекста, чем общий топ по фрагам.");
+			return (Plugin.L(winnerName + " needed all the maps against " + loserName, winnerName + " дожала " + loserName + " на десайдере"), Plugin.L("The series ended " + result + ". ", "Серия закончилась " + result + ". ") + deciderLine + "\n\n" + verifiedStats, Plugin.L("THE DECIDER", "НА ДЕСАЙДЕРЕ"));
+		}
+		return contributor.Lens switch
+		{
+			"historical" => (Plugin.L(player + ": put this series in context", player + " · куда поставить эту серию"), verifiedStats + "\n\n" + Plugin.L("Keep this one as a reference for the next meeting. It is easy to remember the box score and forget which opponent brought it out.", "Эту серию стоит отложить до следующей встречи: через месяц все вспомнят цифры, а соперника и счёт по картам уже забудут."), Plugin.L("THE LONG VIEW", "В КОНТЕКСТЕ СЕЗОНА")),
+			"damage" => (Plugin.L(player + " by damage, not just the kill feed", "Сколько урона принёс " + player), defaultTake + "\n\n" + verifiedStats, Plugin.L("BY THE NUMBERS", "В ЦИФРАХ")),
+			"close" or "scene" => (Plugin.L("Replay pick: " + player, player + " · что пересмотреть"), defaultTake + "\n\n" + verifiedStats, Plugin.L("WATCH PARTY", "СМОТРИМ ПОВТОР")),
+			_ => (Plugin.L(player + " in the series breakdown", player + " в разборе серии"), verifiedStats + "\n\n" + defaultTake, Plugin.L("SERIES ANALYSIS", "РАЗБОР СЕРИИ")),
+		};
+	}
+
+	private static (string Title, string Body, string Label) SwissVoice(Contributor voice, string team, CardFigure record, CardFigure opponent, string previousTake)
+	{
+		string lead = Plugin.L($"{team}: {record.Label} in the stage. Last match: {opponent.Detail} against {opponent.Label}.", $"{team} завершила этап со счётом {record.Label}. Последняя серия — {opponent.Detail} против {opponent.Label}.");
+		string label = Plugin.L("STAGE REVIEW", "РАЗБОР ЭТАПА");
+		if (voice.Lens == "bracket")
+		{
+			return (team + " · " + record.Label, lead + "\n\n" + Plugin.L("The stage record is set. Follow the tournament page for the next pairings.", "Баланс этапа уже финальный. Следующие пары ищите в сетке турнира."), Plugin.L("SWISS SCORE", "ИТОГ ШВЕЙЦАРКИ"));
+		}
+		if (voice.Lens == "calling" && record.Label == "0–3")
+		{
+			return (Plugin.L(team + " after three losses", team + " после трёх поражений"), lead + "\n\n" + Plugin.L("I'd discuss the first decisions in rounds before looking for a scapegoat. Start with the openings you can actually repeat.", "Я бы сначала посмотрел, с чего команда начинала раунды. Если первые решения каждый раз ставят пятёрку в плохое положение, одним киком это не чинится."), label);
+		}
+		if (voice.Lens == "close" && record.Label == "3–2")
+		{
+			return (Plugin.L(team + " survive the 2–2 lobby", team + " вытаскивает серию на 2–2"), lead + "\n\n" + Plugin.L("One life left and they made it through. Give me that last series on replay before the playoffs.", "Последняя жизнь в сетке, а они всё-таки прошли. Вот эту серию я бы включил перед плей-офф ещё раз."), Plugin.L("LAST CHANCE", "ПОСЛЕДНИЙ ШАНС"));
+		}
+		if (voice.Lens == "historical")
+		{
+			return (Plugin.L($"How far can {team} go after {record.Label}?", $"Что говорит о {team} результат {record.Label}?"), lead + "\n\n" + Plugin.L("The next opponent changes the test. A clean record is useful only with the strength of those opponents in view.", "Дальше будет другой тест. Даже чистый проход стоит оценивать по тому, с кем пришлось играть и какие карты соперники навязали."), label);
+		}
+		return (Plugin.L(team + ": the route through Swiss", team + " · путь по швейцарке"), lead + "\n\n" + previousTake, label);
+	}
 
 	private static string StaffDisplayName(DataStaff staff, string fallback = "")
 	{
@@ -107,7 +840,7 @@ internal sealed class WireEngine
 					if (!_announcedWarned)
 					{
 						_announcedWarned = true;
-						Plugin.Logger.LogWarning($"em wire PlayerOfYearEngine.IsPlaceAnnounced: {ex.GetBaseException().Message}");
+						Plugin.Logger.LogWarning($"EM Community PlayerOfYearEngine.IsPlaceAnnounced: {ex.GetBaseException().Message}");
 					}
 					break;
 				}
@@ -390,7 +1123,7 @@ internal sealed class WireEngine
 					val.Insert(1, ClubFigure(dataTeam2, Plugin.L("Previous club", "Предыдущий клуб")));
 				}
 				Add(new Article(key, _day, Desk.Club, NewsSource.EMTV, title, string.Join("\n\n", new string[3] { text2, text4, text3 }.Where(s => s.Length > 0)), MyClub: true, 6, PendingMail: true, "", "", Outgoing: false, Direct: true, dataTeam.Id, new StoryCard(flag ? Plugin.L("LOAN REGISTERED", "АРЕНДА ОФОРМЛЕНА") : Plugin.L("CLUB REGISTRATION", "НОВАЯ ЗАЯВКА"), player.Nick, (dataTeam2 == null) ? dataTeam.Name : (dataTeam2.Name + " → " + dataTeam.Name), val.ToArray()), "", -1, "HLTV", "record", "", null, new MarketDetails(player.Id, dataTeam2?.Id ?? "", dataTeam.Id, "registered", flag, 0, loanEndDay > 0 ? loanEndDay : -1, dealNote.Fee, "HLTV")));
-				Plugin.Logger.LogInfo($"em wire covered club registration ({(flag ? "loan" : "contract")}, {(flag2 ? "incoming" : "outgoing")}).");
+				Plugin.Logger.LogInfo($"EM Community covered club registration ({(flag ? "loan" : "contract")}, {(flag2 ? "incoming" : "outgoing")}).");
 			}
 			State.ClubActions.Remove(dealNote.PlayerId);
 			_store.Changed();
@@ -604,43 +1337,109 @@ internal sealed class WireEngine
 		{
 			State.RosterWatches.Remove(team.Id);
 			_store.Changed();
-			Plugin.Logger.LogInfo($"em wire covered a roster breakup ({array2.Length} departures; inactive={isDisbanded}; our club={ours}).");
+			Plugin.Logger.LogInfo($"EM Community covered a roster breakup ({array2.Length} departures; inactive={isDisbanded}; our club={ours}).");
 		}
+	}
+
+	private bool IsMarketTopicLive(Article article)
+	{
+		if (article.Market == null)
+		{
+			return true;
+		}
+		DataPlayer p = DataBase<DataPlayers, DataPlayer>.Get(article.Market.Player);
+		if (p == null || p.Retired)
+		{
+			return false;
+		}
+		return string.IsNullOrEmpty(article.Market.From) || p.TeamId == article.Market.From;
 	}
 
 	private void CommunityReplies()
 	{
-		if (State.Feed.Any(a => a.Key.StartsWith("reaction:") && _day - a.Day >= 0 && _day - a.Day < 3))
+		if (State.Feed.Any(a => a.Key.StartsWith("reaction:", StringComparison.Ordinal) && _day - a.Day >= 0 && _day - a.Day < 3))
 		{
 			return;
 		}
-		Article lastReaction = State.Feed.LastOrDefault(a => a.Key.StartsWith("reaction:"));
+		Article lastReaction = State.Feed.LastOrDefault(a => a.Key.StartsWith("reaction:", StringComparison.Ordinal));
 		IOrderedEnumerable<Article> val = State.Feed
 			.Where(a =>
 			{
 				int num = _day - a.Day;
-				return num >= 1 && num <= 5 && (a.Key.StartsWith("market:") || a.Key.StartsWith("market-update:") || a.Key.StartsWith("winner:") || a.Key.StartsWith("retired:") || a.Key.StartsWith("club-deal:") || a.Key.StartsWith("pause:") || a.Key.StartsWith("rank:") || a.Key.StartsWith("lineup:") || a.Key.StartsWith("scout:") || a.Key.StartsWith("match:") || a.Key.StartsWith("swiss:")) && !a.PendingMail;
+				return num >= 1 && num <= 5 && (a.Key.StartsWith("market:", StringComparison.Ordinal) || a.Key.StartsWith("market-update:", StringComparison.Ordinal) || a.Key.StartsWith("market-close:", StringComparison.Ordinal) || a.Key.StartsWith("winner:", StringComparison.Ordinal) || a.Key.StartsWith("retired:", StringComparison.Ordinal) || a.Key.StartsWith("club-deal:", StringComparison.Ordinal) || a.Key.StartsWith("pause:", StringComparison.Ordinal) || a.Key.StartsWith("rank:", StringComparison.Ordinal) || a.Key.StartsWith("lineup:", StringComparison.Ordinal) || a.Key.StartsWith("scout:", StringComparison.Ordinal) || a.Key.StartsWith("match:", StringComparison.Ordinal) || a.Key.StartsWith("swiss:", StringComparison.Ordinal) || a.Key.StartsWith("form:", StringComparison.Ordinal) || a.Key.StartsWith("coach:", StringComparison.Ordinal) || (a.Key.StartsWith("awards:", StringComparison.Ordinal) && a.Evidence == "record")) && !a.PendingMail;
 			})
-			.OrderByDescending(a => a.Key.StartsWith("club-deal:") || a.Key.StartsWith("pause:"))
+			.OrderByDescending(a => a.Key.StartsWith("club-deal:", StringComparison.Ordinal) || a.Key.StartsWith("pause:", StringComparison.Ordinal))
 			.ThenBy(a => lastReaction != null && a.MyClub == lastReaction.MyClub)
 			.ThenByDescending(a => a.Priority)
 			.ThenByDescending(a => a.Day);
-		HashSet<string> completed = State.Feed
-			.Where(a => a.Key.StartsWith("reaction:") || a.Key.StartsWith("market-close:"))
-			.Select(a =>
-			{
-				int num = a.Key.IndexOf(':') + 1;
-				return a.Key.Substring(num);
-			})
-			.ToHashSet(StringComparer.Ordinal);
-		HashSet<string> live = State.MarketStories.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
-		Article topic = val.FirstOrDefault(a => !completed.Contains(a.Key) && ((!a.Key.StartsWith("market:") && !a.Key.StartsWith("market-update:")) || live.Contains(TopicKey(a))));
-		if (topic == null || string.IsNullOrEmpty(topic.ReportTeam))
+		HashSet<string> completed = new HashSet<string>(StringComparer.Ordinal);
+		foreach (Article a in State.Feed)
 		{
-			return;
+			if (a.Key.StartsWith("reaction:", StringComparison.Ordinal) || a.Key.StartsWith("market-close:", StringComparison.Ordinal))
+			{
+				int idx = a.Key.IndexOf(':') + 1;
+				completed.Add(a.Key.Substring(idx));
+			}
+			else if (a.Key.StartsWith("stream:final:", StringComparison.Ordinal))
+			{
+				completed.Add("winner:" + a.Key.Substring("stream:final:".Length));
+			}
+			int takeIdx = a.Key.IndexOf(":take:", StringComparison.Ordinal);
+			if (takeIdx > 0)
+			{
+				completed.Add(a.Key.Substring(0, takeIdx));
+			}
 		}
-		DataTeam dataTeam = DataBase<DataTeams, DataTeam>.Get(topic.ReportTeam);
-		if (dataTeam == null)
+		HashSet<string> live = State.MarketStories.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+		Article[] candidates = val
+			.Where(a => !string.IsNullOrEmpty(a.ReportTeam)
+				&& !completed.Contains(a.Key)
+				&& ((!a.Key.StartsWith("market:", StringComparison.Ordinal) && !a.Key.StartsWith("market-update:", StringComparison.Ordinal))
+					|| (live.Contains(TopicKey(a)) && IsMarketTopicLive(a))))
+			.Take(8)
+			.ToArray();
+		bool preferSpecialized = !string.IsNullOrEmpty(lastReaction?.CommunityAngle);
+		Article topic = null;
+		DataTeam dataTeam = null;
+		foreach (Article candidate in candidates)
+		{
+			DataTeam candidateTeam = DataBase<DataTeams, DataTeam>.Get(candidate.ReportTeam);
+			if (candidateTeam == null)
+			{
+				continue;
+			}
+			bool communityOnly = candidate.Key.StartsWith("market-close:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("form:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("coach:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("awards:", StringComparison.Ordinal);
+			bool dedicatedOnly = candidate.Key.StartsWith("club-deal:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("pause:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("retired:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("winner:", StringComparison.Ordinal)
+				|| candidate.Key.StartsWith("scout:", StringComparison.Ordinal);
+			if (communityOnly)
+			{
+				if (TryCommunityEdition(candidate, candidateTeam))
+				{
+					return;
+				}
+				continue;
+			}
+			if (dedicatedOnly)
+			{
+				topic = candidate;
+				dataTeam = candidateTeam;
+				break;
+			}
+			if (!preferSpecialized && TryCommunityEdition(candidate, candidateTeam))
+			{
+				return;
+			}
+			topic = candidate;
+			dataTeam = candidateTeam;
+			break;
+		}
+		if (topic == null)
 		{
 			return;
 		}
@@ -654,7 +1453,7 @@ internal sealed class WireEngine
 		DataPlayer dataPlayer = ((cardFigure == null) ? null : DataBase<DataPlayers, DataPlayer>.Get(cardFigure.Id));
 		string text3;
 		string text6;
-		if (topic.Key.StartsWith("club-deal:") && dataPlayer != null)
+		if (topic.Key.StartsWith("club-deal:", StringComparison.Ordinal) && dataPlayer != null)
 		{
 			bool awper = IsAwper(dataPlayer.MainRole);
 			DataPlayer dataPlayer2 = SpotlightPlayer(awper ? "deko" : "chopper");
@@ -668,7 +1467,7 @@ internal sealed class WireEngine
 			text6 = Plugin.L("The current five is " + text4 + ". " + RecentForm(dataTeam), "Текущая основа — " + text4 + ". " + RecentForm(dataTeam)) + "\n\n" + text5;
 			val2.Insert(0, PlayerFigure(dataPlayer, RoleName(dataPlayer.MainRole)));
 		}
-		else if (topic.Key.StartsWith("pause:"))
+		else if (topic.Key.StartsWith("pause:", StringComparison.Ordinal))
 		{
 			text = "RETAKE NEWS";
 			text2 = "media";
@@ -676,10 +1475,10 @@ internal sealed class WireEngine
 			text3 = Plugin.L(teamName + ": where the former five can go", teamName + ": что дальше у бывшей пятёрки");
 			CardFigure[] array2 = topicFigures?.Where(f => f != null && f.Kind == "player").ToArray() ?? Array.Empty<CardFigure>();
 			string text7 = string.Join(", ", array2.Select(f => f.Label ?? "").Where(s => s.Length > 0));
-			text6 = Plugin.L("We are following the players from the old core: " + text7 + ". The free-agent list is useful here, but the next real update will be a player turning up in a new team's registration.", "Следим за игроками прежней основы: " + text7 + ". По списку свободных агентов видно, кто доступен сейчас. Новый повод вернуться к истории появится, когда кто-то из них попадёт в заявку другого клуба.");
+			text6 = Plugin.L("We are following the players from the old core: " + text7 + ". The free-agent list is useful here, but the next real update will be a player turning up in a new team's registration.", "Следим за игроками прежней основы: " + text7 + ". По списку свободных агентов видно, кто доступен сейчас. Новый повод вернуться к истории появится, когда кто-то из них присоединится к другому клубу.");
 			val2.AddRange(array2);
 		}
-		else if (topic.Key.StartsWith("market:") || topic.Key.StartsWith("market-update:"))
+		else if (topic.Key.StartsWith("market:", StringComparison.Ordinal) || topic.Key.StartsWith("market-update:", StringComparison.Ordinal))
 		{
 			MarketStory marketStory = State.MarketStories.FirstOrDefault(m => m.Key == TopicKey(topic));
 			if (dataPlayer == null || dataPlayer.Retired || dataPlayer.TeamId != dataTeam.Id || marketStory == null)
@@ -695,11 +1494,10 @@ internal sealed class WireEngine
 				val2.Add(ClubFigure(dataTeam2, marketDetails.Loan ? Plugin.L("Potential loan club", "Возможный арендатор") : Plugin.L("Club in talks", "Клуб в переговорах")));
 			}
 		}
-		else if (topic.Key.StartsWith("match:") && dataPlayer != null)
+		else if (topic.Key.StartsWith("match:", StringComparison.Ordinal) && dataPlayer != null)
 		{
 			Contributor contributor = ((teamName.Contains("Spirit", StringComparison.OrdinalIgnoreCase) && !State.Feed.Any(a => a.Byline == "chopper" && _day - a.Day >= 0 && _day - a.Day < 21)) ? Contributors.First(c => c.Name == "chopper") : PickContributor(EditorialBeat.Performance, BylineFor(topic)));
 			text = contributor.Name;
-			label = Plugin.L("SERIES ANALYSIS", "РАЗБОР СЕРИИ");
 			CardFigure[] array3 = topicFigures?.Where(f => f != null && string.IsNullOrEmpty(f.Id)).ToArray() ?? Array.Empty<CardFigure>();
 			string text13 = string.Join(" · ", array3.Select(f => (f.Detail ?? "") + " " + (f.Label ?? "")).Where(s => s.Trim().Length > 0));
 			if (text13.Length == 0)
@@ -707,8 +1505,7 @@ internal sealed class WireEngine
 				return;
 			}
 			text2 = contributor.Kind;
-			text3 = Plugin.L(text + " revisits " + dataPlayer.Nick + "'s numbers", text + " разбирает цифры " + dataPlayer.Nick);
-			string text15 = contributor.Lens switch
+			string defaultTake = contributor.Lens switch
 			{
 				"damage" => Plugin.L("I'd start with damage per round. Compare the pressure across the series before drawing a conclusion from the kill totals.", "Я бы начал с урона за раунд. Сначала сравните вклад за всю серию, а потом уже смотрите, кто закончил с большим числом фрагов."),
 				"maps" => Plugin.L("The number that still matters for the team is the map score. Look at the recorded map split and ask where the performance actually converted into a win.", "Для команды по-прежнему важен счёт по картам. По разбивке серии видно, где личные цифры удалось превратить в победу, а где очков не хватило."),
@@ -720,24 +1517,38 @@ internal sealed class WireEngine
 				"results" => Plugin.L("Put the individual line next to the maps. A close series and a blowout can produce very different team stories.", "Сопоставьте индивидуальную строку со счётом карт. Близкая серия и разгром оставляют совсем разные вопросы к команде."),
 				_ => Plugin.L("The number on the scoreboard jumps out. If I watched one map back, I'd start with the closest one and ask which side actually finished the job.", "Цифры в глаза бросаются сразу. Если пересматривать одну карту, я бы взял самую близкую по счёту. Там интереснее всего, кто дожал концовку."),
 			};
-			text6 = Plugin.L($"From the series sheet: {dataPlayer.Nick} · {text13}.", $"Из протокола серии: {dataPlayer.Nick} · {text13}.") + "\n\n" + text15;
-			val2.Insert(0, PlayerFigure(dataPlayer, Plugin.L("Player under discussion", "Игрок, которого обсуждают")));
-			val2.AddRange(array3.Take(2));
+			string verifiedStats = dataPlayer.Nick + " · " + text13 + ".";
+			(text3, text6, label) = SeriesVoice(contributor, topic, dataPlayer.Nick, verifiedStats, defaultTake);
+			if (TryCarry(topic.BoxScore, out ScorePlayer carryLead, out int share, out int gap))
+			{
+				val2.Insert(0, new CardFigure(carryLead.Name, $"{share}%", carryLead.Id));
+				val2.Add(new CardFigure($"+{gap}", Plugin.L("Kills over next teammate", "Фрагов отрыва")));
+			}
+			else
+			{
+				val2.Insert(0, PlayerFigure(dataPlayer, RoleName(dataPlayer.MainRole)));
+				val2.AddRange(array3.Take(2));
+			}
 		}
-		else if (topic.Key.StartsWith("swiss:") && topicFigures != null && topicFigures.Length >= 3 && topicFigures[1] != null && topicFigures[2] != null)
+		else if (topic.Key.StartsWith("swiss:", StringComparison.Ordinal) && topicFigures != null && topicFigures.Length >= 3 && topicFigures[1] != null && topicFigures[2] != null)
 		{
-			label = Plugin.L("STAGE REVIEW", "РАЗБОР ЭТАПА");
-			Contributor contributor2 = PickContributor(EditorialBeat.Swiss);
+			Contributor contributor2 = PickContributor(EditorialBeat.Swiss, BylineFor(topic));
 			text = contributor2.Name;
 			text2 = contributor2.Kind;
 			CardFigure cardFigure2 = topicFigures[1];
 			CardFigure cardFigure3 = topicFigures[2];
-			text3 = Plugin.L(text + " breaks down " + teamName + "'s Swiss run", text + " разбирает путь " + teamName + " по швейцарке");
-			text6 = Plugin.L($"{teamName}: {cardFigure2.Label} by series, {cardFigure3.Detail} against {cardFigure3.Label} in the last match.", $"{teamName}: {cardFigure2.Label} по сериям, {cardFigure3.Detail} против {cardFigure3.Label} в заключительном матче.") + "\n\n" + ((cardFigure2.Label == "3–2") ? Plugin.L("At 2–2 a single map can change the entire bracket. The teams already through 3–0 had no such final test.", "При счёте 2–2 одна карта может поменять весь плей-офф. У тех, кто прошёл 3–0, такого последнего испытания не было.") : ((cardFigure2.Label == "3–0") ? Plugin.L("Going through in three matches buys extra prep time. I would use that to see which maps they have shown and which the next opponent can still force.", "Проход за три матча даёт лишнее время на подготовку. Посмотрел бы, какие карты команда уже показала и что следующий соперник ещё сможет навязать на вето.") : ((cardFigure2.Label == "0–3") ? Plugin.L("Three straight losses leave very little room to diagnose a single deciding map. This is about the stage as a whole.", "При трёх поражениях подряд сводить весь вылет к одной карте бессмысленно. Тут стоит разбирать весь этап.") : Plugin.L("The last map gives one angle. The record over the whole stage shows whether the run was close to the cutoff.", "Последняя карта даёт один ракурс. Общий баланс этапа показывает, насколько близко команда была к границе вылета или прохода."))));
+			string previousTake = cardFigure2.Label switch
+			{
+				"3–2" => Plugin.L("At 2–2 one series decided the entire stage.", "На 2–2 весь этап решала одна серия."),
+				"3–0" => Plugin.L("A clean run leaves preparation time before the next stage.", "Сухой проход оставляет время на подготовку к следующему этапу."),
+				"0–3" => Plugin.L("Three straight losses are a stage-wide problem.", "Три поражения подряд — это история всего этапа."),
+				_ => Plugin.L("Compare the last opponent with the rest of the stage before judging the run.", "Последнюю серию стоит сравнить с остальными матчами этапа."),
+			};
+			(text3, text6, label) = SwissVoice(contributor2, teamName, cardFigure2, cardFigure3, previousTake);
 			val2.Add(cardFigure2);
 			val2.Add(cardFigure3);
 		}
-		else if (topic.Key.StartsWith("scout:") && dataPlayer != null)
+		else if (topic.Key.StartsWith("scout:", StringComparison.Ordinal) && dataPlayer != null)
 		{
 			label = Plugin.L("FROM THE COACH", "ЗАМЕТКА ТРЕНЕРА");
 			DataStaff byRoleAndTeam = DataStaffs.GetByRoleAndTeam(StaffRole.Coach, dataTeam.Id);
@@ -752,14 +1563,14 @@ internal sealed class WireEngine
 			text6 = ScoutAngle(dataPlayer, dataTeam, null) + "\n\n" + Plugin.L("Today’s starters are " + Names(dataTeam.MainSquad) + ". Which role would you change?", "Сейчас играют " + Names(dataTeam.MainSquad) + ". Какую роль вы бы пересмотрели первой?");
 			val2.Add(PlayerFigure(dataPlayer, RoleName(dataPlayer.MainRole)));
 		}
-		else if (topic.Key.StartsWith("retired:") && dataPlayer != null)
+		else if (topic.Key.StartsWith("retired:", StringComparison.Ordinal) && dataPlayer != null)
 		{
 			label = Plugin.L("CAREER RETROSPECTIVE", "ПОСЛЕ УХОДА ИГРОКА");
 			text3 = Plugin.L("What " + teamName + " have left after " + dataPlayer.Nick, "Что осталось у " + teamName + " после ухода " + dataPlayer.Nick);
-			text6 = Plugin.L("The squad sheet now lists " + Names(dataTeam.MainSquad) + ". The next entry to check is who takes over the retired player's responsibilities.", $"По актуальной заявке за клуб выходят {Names(dataTeam.MainSquad)}. Теперь стоит следить за тем, кто возьмёт на себя прежнюю роль {dataPlayer.Nick}.");
+			text6 = Plugin.L("The squad sheet now lists " + Names(dataTeam.MainSquad) + ". The next entry to check is who takes over the retired player's responsibilities.", $"Сейчас за клуб играют {Names(dataTeam.MainSquad)}. Теперь стоит следить за тем, кто возьмёт на себя прежнюю роль {dataPlayer.Nick}.");
 			val2.Insert(0, PlayerFigure(dataPlayer, Plugin.L("Career closed", "Завершил карьеру")));
 		}
-		else if (topic.Key.StartsWith("winner:"))
+		else if (topic.Key.StartsWith("winner:", StringComparison.Ordinal))
 		{
 			label = Plugin.L("AFTER THE FINAL", "ПОСЛЕ ФИНАЛА");
 			text3 = Plugin.L(teamName + " after the trophy", teamName + " после трофея");
@@ -770,7 +1581,7 @@ internal sealed class WireEngine
 				val2.Insert(0, PlayerFigure(dataPlayer, "MVP"));
 			}
 		}
-		else if (topic.Key.StartsWith("rank:"))
+		else if (topic.Key.StartsWith("rank:", StringComparison.Ordinal))
 		{
 			label = Plugin.L("RANKING REVIEW", "РАЗБОР РЕЙТИНГА");
 			if (topicFigures == null || topicFigures.Length == 0)
@@ -794,7 +1605,7 @@ internal sealed class WireEngine
 			DataPlayer dataPlayer3 = array6.FirstOrDefault(p => p.IsIGL);
 			DataPlayer dataPlayer4 = array6.FirstOrDefault(p => IsAwper(p.MainRole));
 			text3 = ((dataPlayer3 == null) ? Plugin.L(teamName + "'s rebuild still has an open question", "Что осталось открытым после замены в " + teamName) : Plugin.L(dataPlayer3.Nick + " keeps the calls in the updated " + teamName + " five", dataPlayer3.Nick + " ведёт коллы в обновлённой основе " + teamName));
-			text6 = Plugin.L("The latest five is " + Names(dataTeam.MainSquad) + ".", "В свежей заявке играют " + Names(dataTeam.MainSquad) + ".") + "\n\n" + ((dataPlayer4 == null) ? Plugin.L("There is no designated AWPer in the five. We will check the first match after the change.", "Отдельный вопрос к первой игре после замены: в основе никто не указан как AWPer.") : Plugin.L("The lineup still has a designated AWP: " + dataPlayer4.Nick + ". The next series will show how the change works on the server.", "В пятёрке есть штатный AWPer — " + dataPlayer4.Nick + ". Ближайшая серия покажет, как состав распределит задачи на сервере."));
+			text6 = Plugin.L("The latest five is " + Names(dataTeam.MainSquad) + ".", "В основе сейчас играют " + Names(dataTeam.MainSquad) + ".") + "\n\n" + ((dataPlayer4 == null) ? Plugin.L("There is no designated AWPer in the five. We will check the first match after the change.", "Отдельный вопрос к первой игре после замены: в основе никто не указан как AWPer.") : Plugin.L("The lineup still has a designated AWP: " + dataPlayer4.Nick + ". The next series will show how the change works on the server.", "В пятёрке есть штатный AWPer — " + dataPlayer4.Nick + ". Ближайшая серия покажет, как состав распределит задачи на сервере."));
 			val2.Insert(0, PlayerFigure(dataPlayer, RoleName(dataPlayer.MainRole)));
 		}
 		if (text2 == "player" && text.Equals("chopper", StringComparison.OrdinalIgnoreCase))
@@ -810,7 +1621,7 @@ internal sealed class WireEngine
 			}
 		}
 		string byline = ((text2 == "coach") ? StaffDisplayName(DataBase<DataStaffs, DataStaff>.Get(text), text) : ((text2 == "player") ? (State.Players.TryGetValue(text, out var playerSnapshot) ? playerSnapshot.Name : (DataBase<DataPlayers, DataPlayer>.Get(text)?.Nick ?? text)) : text));
-		string title = dataPlayer?.Nick ?? teamName;
+		string title = val2.FirstOrDefault(f => f.Kind == "player")?.Label ?? teamName;
 		string topicTitle = topic.Title ?? "";
 		Add(new Article("reaction:" + topic.Key, _day, Desk.Community, NewsSource.EMTV, text3, text6 + "\n\n" + Plugin.L("Related story: «" + topicTitle + "».", "К новости «" + topicTitle + "»."), topic.MyClub, 3, PendingMail: true, text2, text, Outgoing: false, Direct: false, dataTeam.Id, new StoryCard(label, title, text3, val2.ToArray()), TopicKey(topic), -1, byline, "opinion", topic.TournamentId ?? ""));
 	}
@@ -890,7 +1701,7 @@ internal sealed class WireEngine
 	{
 		HashSet<string> val = Ids(team.MainSquad);
 		string text = (val.Contains(player.Id) ? Plugin.L("in the starting five", "в основе") : Plugin.L("outside the starting five", "вне основы"));
-		string text2 = Plugin.L($"{player.Nick}, {player.Age}, is {text}. Listed role: {RoleName(player.MainRole)}.", $"{player.Nick}, {player.Age} лет, сейчас {text}. В заявке его роль — {RoleName(player.MainRole)}.");
+		string text2 = Plugin.L($"{player.Nick}, {player.Age}, is {text}. Listed role: {RoleName(player.MainRole)}.", $"{player.Nick}, {RuYears(player.Age)}, сейчас {text}. Его роль в составе — {RoleName(player.MainRole)}.");
 		if (player.IsIGL && val.Contains(player.Id))
 		{
 			text2 += Plugin.L(" The player is also listed as the in-game leader.", " Ещё он указан капитаном пятёрки.");
@@ -944,7 +1755,7 @@ internal sealed class WireEngine
 		}
 		if (array.Length < 5)
 		{
-			return Plugin.L($"{buyer.Name} list {array.Length} starters. {player.Nick} could fill the vacancy while keeping the available players together.", $"У {buyer.Name} сейчас {array.Length} игрока в основе из пяти. {player.Nick} может закрыть вакансию без ещё одной замены.");
+			return Plugin.L($"{buyer.Name} list {array.Length} starters. {player.Nick} could fill the vacancy while keeping the available players together.", $"У {buyer.Name} сейчас в основе {RuPlayers(array.Length)} из пяти. {player.Nick} может закрыть вакансию без ещё одной замены.");
 		}
 		if (dataPlayer != null)
 		{
@@ -972,9 +1783,9 @@ internal sealed class WireEngine
 		return string.Join(" ", val);
 	}
 
-	private string MarketAnalysis(DataPlayer player, DataTeam origin, DataTeam buyer, DataTeam rival, string format, string voice, MarketDetails market)
+	private string MarketAnalysis(DataPlayer player, DataTeam origin, DataTeam buyer, DataTeam rival, string format, string voice, MarketDetails market, string facts)
 	{
-		string text = ContractTerms(market);
+		string terms = ContractTerms(market);
 		Il2CppSystem.Collections.Generic.List<bool> list = buyer?.RecentSeriesResults;
 		int num = Math.Min(5, list?.Count ?? 0);
 		int num2 = 0;
@@ -985,32 +1796,19 @@ internal sealed class WireEngine
 				num2++;
 			}
 		}
-		string text2 = RoleFit(player, origin, buyer);
-		string text3 = ((num >= 3) ? Plugin.L($"{buyer.Name} are {num2}–{num - num2} in their last {num} series.", $"У {buyer.Name} баланс {num2}–{num - num2} за последние {num} серий.") : "");
-		string text4 = RoleFit(player, origin, null);
-		string text7;
-		if (format == "loan-agreed" || format == "loan" || format == "loan-listed")
-		{
-			text7 = Plugin.L("The parent contract stays with " + origin.Name + ". A permanent signing would take a new agreement.", "Основной контракт остаётся у " + origin.Name + ". Для полноценного трансфера клубам понадобится отдельная сделка.");
-		}
-		else if (format == "race" && rival != null)
-		{
-			text7 = RoleFit(player, origin, rival);
-		}
-		else if (format == "listed")
-		{
-			text7 = EditorialStatus(player, origin);
-		}
-		else if (format == "agreed")
-		{
-			text7 = text4;
-		}
-		else
-		{
-			text7 = ((buyer == null) ? "" : text3);
-		}
-		string text8 = ((voice == "KRL") ? ((market.Status == "agreed") ? Plugin.L("The next thing to check is the date the player becomes eligible. That is when the destination can actually draw up a roster including him.", "Дальше смотрим дату, с которой игрока можно заявлять. Только тогда у принимающего клуба появится реальный вариант пятёрки с ним на сервере.") : Plugin.L("The proposal is on file. There can still be another round of talks before a deal shows up on the calendar.", "Предложение уже появилось. Дальше может быть ещё раунд переговоров, прежде чем в календаре появится дата сделки.")) : ((voice == "OverDrive") ? ((buyer == null) ? text4 : Plugin.L($"I'd compare two positions first: the spot {player.Nick} leaves and the spot {buyer.Name} actually offers. {text4}", $"Смотрю на два места в основе: какое освободится у {origin.Name} и какое реально предложит {buyer.Name}. {text4}")) : ((voice == "harumi") ? text4 : ((voice == "NeL") ? ((rival == null || format == "race") ? text3 : Plugin.L("There is also an open file with " + rival.Name + ". The two approaches should be tracked separately.", "Параллельно остаётся предложение от " + rival.Name + ". У этих переговоров отдельные условия и сроки.")) : ((voice == "DRAFT5") ? text3 : "")))));
-		return string.Join("\n\n", new string[4] { text, text2, text7, text8 }.Where(t => t.Length > 0).Distinct());
+		string fit = RoleFit(player, origin, buyer);
+		string form = ((num >= 3) ? Plugin.L($"{buyer.Name} are {num2}–{num - num2} in their last {num} series.", $"У {buyer.Name} баланс {num2}–{num - num2} за последние {num} серий.") : "");
+		string originFit = RoleFit(player, origin, null);
+		string otherSide = (format == "loan-agreed" || format == "loan" || format == "loan-listed")
+			? Plugin.L("The parent contract stays with " + origin.Name + ". A permanent signing would take a new agreement.", "Основной контракт остаётся у " + origin.Name + ". Для полноценного трансфера клубам понадобится отдельная сделка.")
+			: (format == "race" && rival != null)
+				? RoleFit(player, origin, rival)
+				: (format == "listed")
+					? EditorialStatus(player, origin)
+					: (format == "agreed")
+						? originFit
+						: ((buyer == null) ? "" : form);
+		return MarketLedger(voice, facts, fit, terms, otherSide, form);
 	}
 
 	private void RunHistoricalMarket()
@@ -1088,7 +1886,7 @@ internal sealed class WireEngine
 		}
 		catch (Exception ex)
 		{
-			Plugin.Logger.LogWarning($"em wire historical transfer {move.Key}: {ex.GetBaseException().Message}");
+			Plugin.Logger.LogWarning($"EM Community historical transfer {move.Key}: {ex.GetBaseException().Message}");
 			return;
 		}
 		if (dataPlayer.TeamId != dataTeam.Id)
@@ -1116,7 +1914,7 @@ internal sealed class WireEngine
 			val.Insert(1, ClubFigure(dataTeam2, Plugin.L("Previous club", "Прежний клуб")));
 		}
 		Add(new Article("historical-move:" + move.Key, _day, Desk.Community, NewsSource.EMTV, title, text2, MyClub: false, 6, PendingMail: true, "", "", Outgoing: false, Direct: false, dataTeam.Id, new StoryCard(useLoan ? Plugin.L("LOAN REGISTERED", "АРЕНДА ОФОРМЛЕНА") : Plugin.L("TRANSFER REGISTERED", "ТРАНСФЕР ОФОРМЛЕН"), nick, text + " → " + dataTeam.Name, val.ToArray()), "", -1, "HLTV", "record", "", null, new MarketDetails(dataPlayer.Id, dataTeam2?.Id ?? "", dataTeam.Id, "registered", useLoan, useLoan ? loanDuration : 0, loanEndDay > 0 ? loanEndDay : -1, fee, "HLTV")));
-		Plugin.Logger.LogInfo($"em wire native historical move confirmed: {move.Key}.");
+		Plugin.Logger.LogInfo($"EM Community native historical move confirmed: {move.Key}.");
 	}
 
 	private void MarkCompleted(HistoricalMove move)
@@ -1293,7 +2091,8 @@ internal sealed class WireEngine
 			{
 				val3.Add(ClubFigure(dataTeam2, flag3 ? Plugin.L("Loan club", "Арендатор") : Plugin.L("Current club", "Текущий клуб")));
 			}
-			Add(new Article("market-close:" + story.Key, _day, Desk.Community, (flag || flag2) ? NewsSource.EMTV : NewsSource.CS2News, title, text + "\n\n" + text2, dataTeam.Id == Club || dataTeam2?.Id == Club, 4, PendingMail: true, "", "", Outgoing: false, Direct: false, dataTeam2?.Id ?? dataTeam.Id, new StoryCard(label, dataPlayer.Nick, flag ? (dataTeam.Name + " → " + dataTeam2.Name) : dataTeam.Name, val3.ToArray()), story.Key, -1, (flag || flag2) ? "HLTV" : "CS2 News", (flag || flag2 || dataPlayer.Retired || dataTeam2 == null) ? "record" : "closed", "", null, new MarketDetails(dataPlayer.Id, dataTeam.Id, flag ? dataTeam2.Id : story.To, flag ? "registered" : (flag2 ? "renewed" : "closed"), flag3 || (!flag && story.Loan), story.Months, loanEndDay > 0 ? loanEndDay : -1, num4, story.Voice)));
+			string closeStatus = flag ? "registered" : (flag2 ? "renewed" : (dataPlayer.Retired ? "retired" : (dataTeam2 == null ? "free-agent" : "closed")));
+			Add(new Article("market-close:" + story.Key, _day, Desk.Community, (flag || flag2) ? NewsSource.EMTV : NewsSource.CS2News, title, text + "\n\n" + text2, dataTeam.Id == Club || dataTeam2?.Id == Club, 4, PendingMail: true, "", "", Outgoing: false, Direct: false, dataTeam2?.Id ?? dataTeam.Id, new StoryCard(label, dataPlayer.Nick, flag ? (dataTeam.Name + " → " + dataTeam2.Name) : dataTeam.Name, val3.ToArray()), story.Key, -1, (flag || flag2) ? "HLTV" : "CS2 News", (flag || flag2 || dataPlayer.Retired || dataTeam2 == null) ? "record" : "closed", "", null, new MarketDetails(dataPlayer.Id, dataTeam.Id, flag ? dataTeam2.Id : (closeStatus == "closed" ? story.To : ""), closeStatus, flag3 || (!flag && story.Loan), story.Months, loanEndDay > 0 ? loanEndDay : -1, num4, story.Voice)));
 			State.MarketStories.Remove(story);
 			State.LastMarketPost = _day;
 			return;
@@ -1379,8 +2178,9 @@ internal sealed class WireEngine
 				val6.Add(ClubFigure(dataTeam5, Plugin.L("Second suitor", "Второй клуб")));
 			}
 			MarketDetails market = new MarketDetails(dataPlayer2.Id, dataTeam4.Id, dataTeam3?.Id ?? "", text3, flag4, months, marketLead?.EffectiveDay ?? -1, (text3 == "agreed") ? (marketLead?.Fee ?? 0) : 0, text6);
-			string text9 = MarketAnalysis(dataPlayer2, dataTeam4, dataTeam3, dataTeam5, text5, text6, market);
-			Add(new Article(text7, _day, Desk.Community, NewsSource.CS2News, item, item2 + "\n\n" + text9, dataTeam4.Id == Club || dataTeam3?.Id == Club, 4, PendingMail: true, "insider", text6, Outgoing: false, Direct: false, dataTeam4.Id, new StoryCard(label2, dataPlayer2.Nick, (dataTeam3 == null) ? dataTeam4.Name : (dataTeam4.Name + "   →   " + dataTeam3.Name), val6.ToArray()), text7, -1, text6, (text3 == "agreed") ? "agreement" : ((text3 == "listed") ? "listed" : "talks"), "", null, market));
+			string body = MarketAnalysis(dataPlayer2, dataTeam4, dataTeam3, dataTeam5, text5, text6, market, item2);
+			item = MarketHeadline(text6, dataPlayer2.Nick, dataTeam4.Name, dataTeam3?.Name, text3, flag4, dataTeam5 != null, item);
+			Add(new Article(text7, _day, Desk.Community, NewsSource.CS2News, item, body, dataTeam4.Id == Club || dataTeam3?.Id == Club, 4, PendingMail: true, "insider", text6, Outgoing: false, Direct: false, dataTeam4.Id, new StoryCard(label2, dataPlayer2.Nick, (dataTeam3 == null) ? dataTeam4.Name : (dataTeam4.Name + "   →   " + dataTeam3.Name), val6.ToArray()), text7, -1, text6, (text3 == "agreed") ? "agreement" : ((text3 == "listed") ? "listed" : "talks"), "", null, market));
 			State.MarketStories.Add(new MarketStory(dataPlayer2.Id, dataTeam4.Id, dataTeam3?.Id ?? "", _day, text6, text7, text3, array3.Select(o => o.Buyer.Id).ToArray(), _day, marketLead?.Round ?? 0, flag4, months, marketLead?.EffectiveDay ?? -1));
 			State.LastMarketPost = _day;
 		}
@@ -1457,7 +2257,7 @@ internal sealed class WireEngine
 		}
 		DataTeam dataTeam = leads.FirstOrDefault(o => o.Buyer.Id != buyer.Id)?.Buyer;
 		MarketDetails market = new MarketDetails(player.Id, origin.Id, buyer.Id, marketLead3.Stage, marketLead3.Loan, marketLead3.Months, marketLead3.EffectiveDay, (marketLead3.Stage == "agreed") ? marketLead3.Fee : 0, story.Voice);
-		string text10 = MarketAnalysis(player, origin, buyer, dataTeam, (!marketLead3.Loan) ? ((marketLead3.Stage == "agreed") ? "agreed" : "talks") : ((marketLead3.Stage == "agreed") ? "loan-agreed" : "loan"), text, market);
+		string body = MarketAnalysis(player, origin, buyer, dataTeam, (!marketLead3.Loan) ? ((marketLead3.Stage == "agreed") ? "agreed" : "talks") : ((marketLead3.Stage == "agreed") ? "loan-agreed" : "loan"), text, market, text4);
 		List<CardFigure> val = new List<CardFigure>
 		{
 			PlayerFigure(player, RoleName(player.MainRole)),
@@ -1468,7 +2268,7 @@ internal sealed class WireEngine
 		{
 			val.Add(ClubFigure(dataTeam, Plugin.L("Also involved", "Тоже в деле")));
 		}
-		Add(new Article($"market-update:{story.Player}:{_day}", _day, Desk.Community, NewsSource.CS2News, title, text4 + "\n\n" + text10, origin.Id == Club || buyer.Id == Club, 4, PendingMail: true, "insider", text, Outgoing: false, Direct: false, origin.Id, new StoryCard((!marketLead3.Loan) ? EvidenceLabel(evidence) : ((marketLead3.Stage == "agreed") ? Plugin.L("LOAN AGREED", "АРЕНДА СОГЛАСОВАНА") : Plugin.L("LOAN TALKS", "ПЕРЕГОВОРЫ ОБ АРЕНДЕ")), player.Nick, origin.Name + " → " + buyer.Name, val.ToArray()), story.Key, -1, text, evidence, "", null, market));
+		Add(new Article($"market-update:{story.Player}:{_day}", _day, Desk.Community, NewsSource.CS2News, title, body, origin.Id == Club || buyer.Id == Club, 4, PendingMail: true, "insider", text, Outgoing: false, Direct: false, origin.Id, new StoryCard((!marketLead3.Loan) ? EvidenceLabel(evidence) : ((marketLead3.Stage == "agreed") ? Plugin.L("LOAN AGREED", "АРЕНДА СОГЛАСОВАНА") : Plugin.L("LOAN TALKS", "ПЕРЕГОВОРЫ ОБ АРЕНДЕ")), player.Nick, origin.Name + " → " + buyer.Name, val.ToArray()), story.Key, -1, text, evidence, "", null, market));
 		int num = State.MarketStories.IndexOf(story);
 		if (num >= 0)
 		{
@@ -1512,7 +2312,7 @@ internal sealed class WireEngine
 		}
 		string[] array2 = angle switch
 		{
-			"agreed" => new string[2] { "NeL", "KRL" },
+			"agreed" => new string[3] { "NeL", "KRL", "Alejandro Gomis" },
 			"loan" or "loan-listed" or "loan-agreed" => new string[2] { "KRL", "NeL" },
 			"listed" => new string[2] { "harumi", "OverDrive" },
 			"race" => flag ? new string[3] { "OverDrive", "harumi", "KRL" } : new string[3] { "KRL", "Alejandro Gomis", "NeL" },
@@ -1570,7 +2370,7 @@ internal sealed class WireEngine
 		{
 			if (array.Length < 5)
 			{
-				Note("harumi", "insider", Plugin.L($"An open slot at {text} gives {nick} a clear route", "У " + text + " есть место в основе для " + nick), Plugin.L($"There are {array.Length} players in the current lineup. That means this move need not send someone to the bench. The more interesting call is which sites and positions the newcomer gets.", $"Сейчас в основе {array.Length} игрока. Клуб может вписать новичка без скамейки для кого-то из действующего состава. Интереснее, какие позиции и плэнты ему дадут."));
+				Note("harumi", "insider", Plugin.L($"An open slot at {text} gives {nick} a clear route", "У " + text + " есть место в основе для " + nick), Plugin.L($"There are {array.Length} players in the current lineup. That means this move need not send someone to the bench. The more interesting call is which sites and positions the newcomer gets.", $"Сейчас в основе {RuPlayers(array.Length)}. Клуб может вписать новичка без скамейки для кого-то из действующего состава. Интереснее, какие позиции и плэнты ему дадут."));
 			}
 			if (array.Length == 5)
 			{
@@ -1613,11 +2413,14 @@ internal sealed class WireEngine
 		}
 		if (buyer == null)
 		{
-			Note("StRoGo", "streamer", Plugin.L("What an offer for " + nick + " would have to solve", "Что должен предложить клуб, если ему нужен " + nick), Plugin.L("The list shows availability. The first interesting proposal is one with an actual path to the server and a clear job as " + RoleName(player.MainRole) + ".", $"Трансферный лист объясняет, почему можно обратиться к клубу. Смотреть уже интересно на предложение, где у {nick} есть реальный путь на сервер и понятная задача как {RoleName(player.MainRole)}."));
+			string roleEn = player.MainRole != PlayerMainRole.None ? (" as " + RoleName(player.MainRole)) : "";
+			string roleRu = player.MainRole != PlayerMainRole.None ? (" как " + RoleName(player.MainRole)) : "";
+			Note("StRoGo", "streamer", Plugin.L("What an offer for " + nick + " would have to solve", "Что должен предложить клуб, если ему нужен " + nick), Plugin.L("The list shows availability. The first interesting proposal is one with an actual path to the server and a clear job" + roleEn + ".", $"Трансферный лист объясняет, почему можно обратиться к клубу. Смотреть уже интересно на предложение, где у {nick} есть реальный путь на сервер и понятная задача{roleRu}."));
 		}
+		AddMarketPerspectives(player, origin, buyer, dataPlayer, dataPlayer2, array.Length, file, Note);
 		if (pool.Count == 0)
 		{
-			Note("NeL", "insider", Plugin.L(nick + " and the next squad sheet", "Что проверить в ближайшей заявке " + name), RoleFit(player, origin, buyer));
+			Note("EM Community", "media", Plugin.L(nick + " and the next lineup", "За чем следить в составе " + name), RoleFit(player, origin, buyer));
 		}
 		return pool
 			.OrderBy(take => State.Feed.Count(a => (a.SenderId == take.Voice || a.Byline == take.Voice) && _day - a.Day < 30))
@@ -1626,9 +2429,9 @@ internal sealed class WireEngine
 
 		void Note(string voiceName, string kind, string title, string body)
 		{
-			if (voiceName != topic.Byline && voiceName != topic.SenderId)
+			if ((voiceName != topic.Byline && voiceName != topic.SenderId) || voiceName == "EM Community")
 			{
-				string rubric = ((kind == "player") ? Plugin.L("CAPTAIN'S BREAKDOWN", "РАЗБОР КАПИТАНА") : ((kind == "streamer") ? Plugin.L("FROM THE STREAM", "РАЗБОР В ЭФИРЕ") : ((kind == "media") ? Plugin.L("ROSTER WATCH", "СЛЕДИМ ЗА ЗАЯВКОЙ") : Plugin.L("MARKET BREAKDOWN", "РАЗБОР СДЕЛКИ"))));
+				string rubric = ((kind == "player") ? Plugin.L("CAPTAIN'S BREAKDOWN", "РАЗБОР КАПИТАНА") : ((kind == "streamer") ? Plugin.L("FROM THE STREAM", "РАЗБОР В ЭФИРЕ") : ((kind == "media") ? Plugin.L("ROSTER WATCH", "РАСКЛАД ПО СОСТАВУ") : Plugin.L("MARKET BREAKDOWN", "РАЗБОР СДЕЛКИ"))));
 				pool.Add(new MarketTake(title, body.Trim(), voiceName, kind, rubric));
 			}
 		}
@@ -1764,7 +2567,8 @@ internal sealed class WireEngine
 				new CardFigure($"{seriesLine3.Adr:F1}", "ADR"),
 				new CardFigure(text4, Plugin.L("Maps", "По картам"))
 			});
-			if (Add(new Article("match:" + match.Id, match.Day, Desk.Tournaments, NewsSource.EMTV, title, text5, flag, flag ? 4 : 3, PendingMail: false, "", "", Outgoing: false, Direct: false, seriesLine3?.Team ?? match.Winner, new StoryCard(flag5 ? Plugin.L("UPSET", "АПСЕТ") : Plugin.L("MATCH REPORT", "РАЗБОР МАТЧА"), dataPlayer?.Nick ?? tournament.Name, $"{text}  {text4}  {text2}", figures), "", match.Day + 1, "HLTV", "data", match.Tournament, boxScore)) && flag2 && !flag3 && (flag4 || flag6 || flag7 || item3))
+			MatchEditorial matchEditorial = new MatchEditorial(item, flag4, flag3, !flag2, flag5, item3, item2 != null, mvpId ?? "", num, num2);
+			if (Add(new Article("match:" + match.Id, match.Day, Desk.Tournaments, NewsSource.EMTV, title, text5, flag, flag ? 4 : 3, PendingMail: false, "", "", Outgoing: false, Direct: false, seriesLine3?.Team ?? match.Winner, new StoryCard(flag5 ? Plugin.L("UPSET", "АПСЕТ") : Plugin.L("MATCH REPORT", "РАЗБОР МАТЧА"), dataPlayer?.Nick ?? tournament.Name, $"{text}  {text4}  {text2}", figures), "", match.Day + 1, "HLTV", "data", match.Tournament, boxScore, null, "", matchEditorial)) && flag2 && !flag3 && (flag4 || flag6 || flag7 || item3))
 			{
 				CoverTierOneStream(tournament, match, item, item2, item3, flag);
 			}
@@ -1808,7 +2612,7 @@ internal sealed class WireEngine
 		}
 		catch (Exception ex)
 		{
-			Plugin.Logger.LogWarning($"em wire archived match {article.Key}: {ex.Message}");
+			Plugin.Logger.LogWarning($"EM Community archived match {article.Key}: {ex.Message}");
 			return article;
 		}
 	}
@@ -1869,7 +2673,7 @@ internal sealed class WireEngine
 		}
 		catch (Exception ex)
 		{
-			Plugin.Logger.LogWarning($"em wire series detail: {ex.Message}");
+			Plugin.Logger.LogWarning($"EM Community series detail: {ex.Message}");
 			val3.Clear();
 		}
 		bool bo3Reverse = val2.Count == 3 && val2[0].WinnerScore < val2[0].LoserScore && val2[1].WinnerScore > val2[1].LoserScore && val2[2].WinnerScore > val2[2].LoserScore;
@@ -2144,7 +2948,7 @@ internal sealed class WireEngine
 			"loan" => (Plugin.L("LOAN CLOCK", "СРОК АРЕНДЫ"), Plugin.L(item.Nick + " · approaching the loan deadline", item.Nick + " · когда заканчивается аренда"), Plugin.L($"{item.Nick} plays for {item2.Name}, on loan from {TeamName(item.Contract.LoanParentTeamId)}. The current deal has {item4} days left. Any extension still needs an agreement.", $"{item.Nick} играет за {item2.Name} на правах аренды из {TeamName(item.Contract.LoanParentTeamId)}. По действующей записи осталось {item4} дн. Продление потребует новой договорённости."), Plugin.L("Days left", "Дней до конца аренды")),
 			"expiry" => (Plugin.L("CONTRACT WATCH", "КОНТРАКТ"), Plugin.L(item2.Name + " are approaching a deadline over " + item.Nick, item2.Name + " подходит к дедлайну по " + item.Nick), Plugin.L($"{item.Nick} is still in the active five. The current contract expires in {item4} days. Here is the squad today: {Names(item2.MainSquad)}.", $"{item.Nick} играет в основе, а его действующий контракт истекает через {item4} дн. Сейчас пятёрка выглядит так: {Names(item2.MainSquad)}."), Plugin.L("Days under contract", "Дней по контракту")),
 			"bench" => (Plugin.L("BENCH WATCH", "ВНЕ ОСНОВЫ"), Plugin.L("A month out of the five for " + item.Nick, item.Nick + " больше месяца вне основы"), Plugin.L($"The roster records {item4} days on the bench at {item2.Name}. At {item.Age}, the question is whether there will be a route back into this five: {Names(item2.MainSquad)}.", $"По заявке {item2.Name} игрок сидит в запасе уже {item4} дн. Ему {item.Age}. Ближайший вопрос по составу — появится ли для него место в пятёрке: {Names(item2.MainSquad)}."), Plugin.L("Days benched", "Дней в запасе")),
-			_ => (Plugin.L("ACADEMY CALL-UP", "ИЗ АКАДЕМИИ"), Plugin.L(item.Nick + " gets a spot in the " + item2.Name + " five", item.Nick + " поднялся в основу " + item2.Name), Plugin.L($"The academy graduate enters the starting lineup at {item4}. Compare the new five: {Names(item2.MainSquad)}.", $"Игрок академии попал в стартовую пятёрку в {item4} лет. Вот как теперь выглядит основа: {Names(item2.MainSquad)}."), Plugin.L("Age", "Возраст")),
+			_ => (Plugin.L("ACADEMY CALL-UP", "ИЗ АКАДЕМИИ"), Plugin.L(item.Nick + " gets a spot in the " + item2.Name + " five", item.Nick + " поднялся в основу " + item2.Name), Plugin.L($"The academy graduate enters the starting lineup at {item4}. Compare the new five: {Names(item2.MainSquad)}.", $"Игрок академии попал в стартовую пятёрку в {RuYears(item4)}. Вот как теперь выглядит основа: {Names(item2.MainSquad)}."), Plugin.L("Age", "Возраст")),
 		};
 		Add(new Article($"scout:{item.Id}:{_day}", _day, Desk.Community, NewsSource.CS2News, item6, item7, item2.Id == Club, 3, PendingMail: true, (text3 == "RETAKE NEWS") ? "media" : ((text3 == "OverDrive" || text3 == "harumi") ? "insider" : "analyst"), text3, Outgoing: false, Direct: false, item2.Id, new StoryCard(item5, item.Nick, item2.Name, new CardFigure[3]
 		{
@@ -2288,7 +3092,9 @@ internal sealed class WireEngine
 			{
 				string text = ((array.Length < 5) ? Plugin.L("The active five has a vacancy.", "В действующей пятёрке есть вакансия.") : Plugin.L("The club has lost at least three of its last four series.", "Клуб проиграл как минимум три из четырёх последних серий."));
 				string text2 = (string.IsNullOrEmpty(dataPlayer.TeamId) ? Plugin.L(dataPlayer.Nick + " is currently a free agent.", dataPlayer.Nick + " сейчас свободный агент.") : Plugin.L(dataPlayer.Nick + " is available on the current transfer list.", dataPlayer.Nick + " доступен в действующем трансферном листе."));
-				PublishSpotlight("faze-options", dataPlayer, faze, "OverDrive", "insider", Plugin.L("The market gives " + faze.Name + " an option in " + dataPlayer.Nick, "Вариант для " + faze.Name + " на рынке — " + dataPlayer.Nick), Plugin.L($"{text} {text2} That makes {RoleName(dataPlayer.MainRole)} worth looking at. {RecentForm(faze)}\n\nThis is a roster scenario based on availability. Any real approach would come from the career's own negotiation system.", $"{text} {text2} Для клуба, которому нужен {RoleName(dataPlayer.MainRole)}, это повод присмотреться. {RecentForm(faze)}\n\nЭто разбор доступного варианта. О переговорах можно будет писать, когда предложение появится в самой карьере."));
+				string roleEn = dataPlayer.MainRole != PlayerMainRole.None ? $" That makes {RoleName(dataPlayer.MainRole)} worth looking at." : " That makes him worth looking at.";
+				string roleRu = dataPlayer.MainRole != PlayerMainRole.None ? $" Для клуба, которому нужен {RoleName(dataPlayer.MainRole)}, это повод присмотреться." : " Для клуба это повод присмотреться к кандидату.";
+				PublishSpotlight("faze-options", dataPlayer, faze, "OverDrive", "insider", Plugin.L("The market gives " + faze.Name + " an option in " + dataPlayer.Nick, "Вариант для " + faze.Name + " на рынке — " + dataPlayer.Nick), Plugin.L($"{text} {text2}{roleEn} {RecentForm(faze)}\n\nThis is a roster scenario based on availability. Any real approach would come from the career's own negotiation system.", $"{text} {text2}{roleRu} {RecentForm(faze)}\n\nЭто разбор доступного варианта. О переговорах можно будет писать, когда предложение появится в самой карьере."));
 			}
 		}
 	}
@@ -2644,14 +3450,15 @@ internal sealed class WireEngine
 		State.Coaches.Clear();
 		State.Day = -1;
 		State.LastRanking = -1;
-		if (!State.Feed.Any(a => a.Key == "community:opening"))
+		bool nearCareerStart = State.StartDay <= 0 || day <= State.StartDay + 2 || State.Feed.Count < 250;
+		if (nearCareerStart && !State.Feed.Any(a => a.Key == "community:opening"))
 		{
 			State.CommunityIntroduced = false;
 		}
 		State.Ranks.Clear();
 		_ranking = null;
 		_rankingDay = -1;
-		if (!State.Feed.Any(a => a.Key == "profile:opening"))
+		if (nearCareerStart && !State.Feed.Any(a => a.Key == "profile:opening"))
 		{
 			State.ProfileIntroduced = false;
 		}
@@ -2800,6 +3607,7 @@ internal sealed class WireEngine
 		RunHistoricalMarket();
 		CoverSpotlight(day);
 		CommunityReplies();
+		CoverOpeningEdition(dataTeam);
 		State.Day = day;
 		_baseline = false;
 		_store.Changed();
@@ -2930,8 +3738,30 @@ internal sealed class WireEngine
 		{
 			val3.Add(Plugin.L("Reserve: " + text9 + ".", "Запас: " + text9 + "."));
 		}
-		string subtitle = ((array.Length == 1 && array2.Length == 1) ? (array2[0].Value.Name + "  →  " + array[0].Value.Name) : (flag ? Plugin.L("New starting lineup", "Новая стартовая пятёрка") : Plugin.L("Current registration", "Действующая заявка")));
-		Add(new Article($"lineup:{id}:{_day}", _day, Desk.Lineup, NewsSource.CS2News, title, string.Join("\n\n", val3), id == Club, (id == Club) ? 5 : 3, PendingMail: false, "", "", Outgoing: false, Direct: false, id, new StoryCard(Plugin.L("ROSTER CHANGE", "ПЕРЕСТАНОВКА В СОСТАВЕ"), team.Name, subtitle, now.Where(p => p.Value.Main).OrderByDescending(p => !old.TryGetValue(p.Key, out var prev) || !prev.Main).Select(p => new CardFigure(p.Value.Name, p.Value.Captain ? "IGL" : p.Value.Role, p.Key)).ToArray()), "", -1, "", "record"));
+		string subtitle = ((array.Length == 1 && array2.Length == 1) ? (array2[0].Value.Name + "  →  " + array[0].Value.Name) : (flag ? Plugin.L("New starting lineup", "Новая стартовая пятёрка") : Plugin.L("Current roster", "Текущий состав")));
+		KeyValuePair<string, PlayerSnapshot> reserveAdded = now.FirstOrDefault(p => !p.Value.Main && !old.ContainsKey(p.Key));
+		bool reserveOnly = !flag && val.Count == 1 && reserveAdded.Value != null;
+		string cardTitle = team.Name;
+		string cardLabel = Plugin.L("ROSTER CHANGE", "ПЕРЕСТАНОВКА В СОСТАВЕ");
+		CardFigure[] figures;
+		if (reserveOnly)
+		{
+			cardTitle = reserveAdded.Value.Name;
+			subtitle = team.Name + " · " + Plugin.L("Reserve", "Запас");
+			cardLabel = Plugin.L("ROSTER ADDITION", "ПОПОЛНЕНИЕ СОСТАВА");
+			figures = new CardFigure[2]
+			{
+				new CardFigure(cardTitle, Plugin.L("Reserve", "Запас"), reserveAdded.Key),
+				ClubFigure(team, Plugin.L("Club", "Клуб"))
+			};
+		}
+		else
+		{
+			figures = now.Where(p => p.Value.Main).OrderByDescending(p => !old.TryGetValue(p.Key, out var prev) || !prev.Main).Select(p => new CardFigure(p.Value.Name, p.Value.Captain ? "IGL" : p.Value.Role, p.Key)).ToArray();
+		}
+		PlayerSnapshot currentSniper = now.Values.FirstOrDefault(p => p.Main && (p.Role?.Contains("AWPer", StringComparison.Ordinal) ?? false));
+		RosterEditorial rosterEditorial = new RosterEditorial(array.Length, array2.Length, array3.Length, now.Values.Count(p => !p.Main), playerSnapshot6?.Name ?? "", currentSniper?.Name ?? "", reserveOnly && array3.Length == 5, playerSnapshot6 != null && playerSnapshot7?.Name != playerSnapshot6.Name);
+		Add(new Article($"lineup:{id}:{_day}", _day, Desk.Lineup, NewsSource.CS2News, title, string.Join("\n\n", val3), id == Club, (id == Club) ? 5 : 3, PendingMail: false, "", "", Outgoing: false, Direct: false, id, new StoryCard(cardLabel, cardTitle, subtitle, figures), "", -1, "", "record", "", null, null, "", null, rosterEditorial));
 		if (id != Club && val.Count >= 2 && !State.Feed.Any(a => a.Key.StartsWith("dispatch:") && _day - a.Day < 14))
 		{
 			KeyValuePair<string, PlayerSnapshot> val4 = now.FirstOrDefault(p => p.Value.Captain);
@@ -2972,7 +3802,7 @@ internal sealed class WireEngine
 			_ => Plugin.L("A new role has yet to be announced.", "О новой роли пока ничего не объявлено."),
 		};
 		string text2 = ((old.Club.Length == 0) ? Plugin.L("Free agent", "Свободный агент") : old.Club);
-		Add(new Article($"retired:{key}:{_day}", _day, Desk.Lineup, NewsSource.CS2News, Plugin.L(p.Name + " calls time on competitive play", p.Name + " завершает игровую карьеру"), Plugin.L($"{p.Name} retires at {p.Age}. Status before retirement: {text2}.", $"{p.Name} уходит из профессионального CS в возрасте {p.Age} лет. Перед уходом из игры: {text2}.") + "\n\n" + text, old.Team == Club, 4, PendingMail: false, "", "", Outgoing: false, Direct: false, old.Team, new StoryCard(Plugin.L("CAREER", "КАРЬЕРА"), p.Name, text2, new CardFigure[2]
+		Add(new Article($"retired:{key}:{_day}", _day, Desk.Lineup, NewsSource.CS2News, Plugin.L(p.Name + " calls time on competitive play", p.Name + " завершает игровую карьеру"), Plugin.L($"{p.Name} retires at {p.Age}. Status before retirement: {text2}.", $"{p.Name} уходит из профессионального CS в возрасте {RuYears(p.Age)}. Перед уходом из игры: {text2}.") + "\n\n" + text, old.Team == Club, 4, PendingMail: false, "", "", Outgoing: false, Direct: false, old.Team, new StoryCard(Plugin.L("CAREER", "КАРЬЕРА"), p.Name, text2, new CardFigure[2]
 		{
 			new CardFigure(p.Name, Plugin.L("Retired", "Завершил карьеру"), key),
 			new CardFigure(p.Age.ToString(), Plugin.L("Age", "Возраст"))
@@ -3197,7 +4027,7 @@ internal sealed class WireEngine
 		{
 			return false;
 		}
-		if (article.SenderKind == "insider")
+		if (article.SenderKind == "insider" && string.IsNullOrEmpty(article.CommunityAngle))
 		{
 			article = article with
 			{
@@ -3270,7 +4100,7 @@ internal sealed class WireEngine
 			}
 			if (val2.Count > 0)
 			{
-				Plugin.Logger.LogInfo($"em wire removed {val2.Count} retired weekly summaries.");
+				Plugin.Logger.LogInfo($"EM Community removed {val2.Count} retired weekly summaries.");
 			}
 		}
 		_retiredDigestChecked = true;
@@ -3382,6 +4212,7 @@ internal sealed class WireEngine
 			{
 				"insider" => Plugin.L("Career insider", "Инсайдер карьеры"),
 				"streamer" => Plugin.L("Career stream", "Стрим в карьере"),
+				"creator" => Plugin.L("Video breakdown", "Видеоразбор"),
 				"media" => Plugin.L("Editorial desk", "Редакция"),
 				_ => Plugin.L("Career analyst", "Аналитик карьеры"),
 			};
@@ -3393,12 +4224,25 @@ internal sealed class WireEngine
 			Date = GlobalValues.CurrentDate.AddDays(article.Day - _day),
 			IsIncoming = !article.Outgoing
 		});
-		Plugin.Logger.LogInfo($"CS2Wire delivered {article.Desk} mail.");
+		Plugin.Logger.LogInfo($"EM Community delivered {article.Desk} mail.");
 	}
 
 	static WireEngine()
 	{
-		Contributor[] array = new Contributor[21];
+		CommunityGuests = new Contributor[10]
+		{
+			new Contributor("Freya", "analyst", "desk", EditorialBeat.Swiss, EditorialBeat.Competition),
+			new Contributor("BanKs", "analyst", "interview", EditorialBeat.Roster, EditorialBeat.Agreement, EditorialBeat.Loan),
+			new Contributor("Machine", "analyst", "decider", EditorialBeat.Performance, EditorialBeat.Swiss),
+			new Contributor("Scrawny", "analyst", "scoreline", EditorialBeat.Performance, EditorialBeat.Competition),
+			new Contributor("Hawka", "analyst", "veto", EditorialBeat.Performance, EditorialBeat.Swiss),
+			new Contributor("steel", "analyst", "calling", EditorialBeat.Roster, EditorialBeat.Performance),
+			new Contributor("voo", "creator", "practice", EditorialBeat.Development, EditorialBeat.Performance),
+			new Contributor("n0thing", "creator", "trade", EditorialBeat.Development, EditorialBeat.Roster),
+			new Contributor("Shadowkek", "streamer", "prediction", EditorialBeat.Swiss, EditorialBeat.Performance),
+			new Contributor("Mokrivskyi", "streamer", "watch", EditorialBeat.Swiss, EditorialBeat.Roster)
+		};
+		Contributor[] array = new Contributor[26];
 		array[0] = new Contributor("KRL", "insider", "register", EditorialBeat.Negotiation, EditorialBeat.Competition, EditorialBeat.Agreement, EditorialBeat.Loan);
 		array[1] = new Contributor("Alejandro Gomis", "insider", "timeline", EditorialBeat.Competition, EditorialBeat.Negotiation);
 		array[2] = new Contributor("harumi", "insider", "bench", EditorialBeat.Listing, EditorialBeat.Negotiation, EditorialBeat.Roster);
@@ -3420,7 +4264,12 @@ internal sealed class WireEngine
 		array[18] = new Contributor("chopper", "player", "calling", EditorialBeat.Performance, EditorialBeat.Swiss, EditorialBeat.Roster);
 		array[19] = new Contributor("fl0m", "streamer", "maps", EditorialBeat.Performance);
 		array[20] = new Contributor("ohnePixel", "streamer", "close", EditorialBeat.Performance);
-		Contributors = array;
+		array[21] = new Contributor("Zeus", "analyst", "calling", EditorialBeat.Roster, EditorialBeat.Swiss);
+		array[22] = new Contributor("Marsel", "analyst", "fit", EditorialBeat.Roster, EditorialBeat.Development);
+		array[23] = new Contributor("Thorin", "analyst", "historical", EditorialBeat.Performance, EditorialBeat.Swiss);
+		array[24] = new Contributor("Evelone", "streamer", "close", EditorialBeat.Performance, EditorialBeat.Swiss);
+		array[25] = new Contributor("CS3NEWS", "media", "bracket", EditorialBeat.Swiss, EditorialBeat.Competition);
+		Contributors = array.Concat(CommunityGuests).ToArray();
 		FaZeTimeline = new HistoricalMove[4]
 		{
 			new HistoricalMove("elige-faze", "EliGE", "FaZe", 1, 10, Loan: false),
@@ -3428,7 +4277,7 @@ internal sealed class WireEngine
 			new HistoricalMove("s1mple-bcgame", "s1mple", "BC.Game", 7, 28, Loan: false),
 			new HistoricalMove("elige-liquid", "EliGE", "Liquid", 9, 26, Loan: false, "FaZe")
 		};
-		ScoutVoices = new string[4] { "RETAKE NEWS", "OverDrive", "harumi", "YNk" };
+		ScoutVoices = new string[5] { "RETAKE NEWS", "OverDrive", "harumi", "YNk", "Marsel" };
 		SpotlightNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 		{
 			"s1mple",

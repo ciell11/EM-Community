@@ -109,6 +109,125 @@ internal sealed class PressRoom
 
 	private Texture2D _posterGlow;
 
+	private void MarketPoster(Transform root, Article article, StoryCard card, CardFigure hero, CardFigure[] figures, float width, float height, Color accent)
+	{
+		float num = Math.Min(width * 0.29f, height * 1.05f);
+		float num2 = width - num - 35f;
+		Paint(NewStrip(root, 12f, 13f, 3f, height - 26f), accent, raycast: false, round: false);
+		FitLabel(root, card.Label, 25f, 10f, num2 - 15f, 22f, 13f, accent, bold: true);
+		FitLabel(root, hero.Label, 25f, 33f, num2 - 15f, height * 0.25f, 43f, Ink, bold: true);
+		string text = WireEngine.BylineFor(article);
+		if (!string.IsNullOrEmpty(text))
+		{
+			float y = 34f + height * 0.25f;
+			FitLabel(root, text, 25f, y, num2 - 15f, 19f, 13f, _muted, bold: true);
+		}
+		CardFigure[] array = figures.Where(figure => figure?.Kind == "team").Take(3).ToArray();
+		if (array.Length != 0)
+		{
+			float num3 = Math.Min(53f, height * 0.27f);
+			float num4 = (num2 - 12f) / (float)array.Length;
+			float tileWidth = num4 - 5f;
+			for (int i = 0; i < array.Length; i++)
+			{
+				CardFigure cardFigure = array[i];
+				Transform transform = PosterPanel(root, "Club", 25f + (float)i * num4, height - num3 - 10f, tileWidth, num3, accent);
+				LinkFigure(transform, cardFigure, tileWidth, num3);
+				float iconSize = ((num4 >= 90f) ? Math.Min(34f, num3 - 10f) : 0f);
+				if (iconSize > 0f)
+				{
+					Portrait(transform, cardFigure, 5f, (num3 - iconSize) * 0.5f, iconSize, iconSize);
+				}
+				float textX = iconSize + 9f;
+				float rightPad = (Plugin.Core.CanOpen(cardFigure) && tileWidth >= 28f && num3 >= 19f) ? 20f : 6f;
+				float labelW = Math.Max(20f, tileWidth - textX - rightPad);
+				FitLabel(transform, cardFigure.Label, textX, 2f, labelW, num3 * 0.5f, 17f, Ink, bold: true);
+				FitLabel(transform, cardFigure.Detail, textX, num3 * 0.49f, Math.Max(20f, tileWidth - textX - 6f), num3 * 0.45f, 11f, _muted);
+			}
+		}
+		float x = width - num - 7f;
+		float num7 = height - 16f;
+		Transform transform2 = Frame(root, "Player portrait", x, 8f, num, num7, Color.Lerp(_well, accent, 0.16f));
+		LinkFigure(transform2, hero, num, num7);
+		Portrait(transform2, hero, 7f, 1f, num - 14f, num7 - 24f);
+		FitLabel(transform2, hero.Detail, 8f, num7 - 24f, num - 16f, 23f, 13f, accent, bold: true, center: true);
+	}
+
+	private void DiscussionPoster(Transform root, Article article, StoryCard card, CardFigure hero, CardFigure[] figures, float width, float height, Color accent)
+	{
+		float num = Math.Min(width * 0.31f, height * 1.02f);
+		float num2 = width - num - 56f;
+		float titleH = Math.Min(68f, height * 0.31f);
+		FitLabel(root, card.Label, 14f, 9f, num2, 20f, 13f, accent, bold: true);
+		WrapFitLabel(root, article.Title, 14f, 29f, num2, titleH, 26f, 13f, Ink, bold: true);
+		float bylineY = 32f + titleH;
+		if (AuthorProfiles.Virtual(article))
+		{
+			AuthorRail(root, article, 14f, bylineY, num2, accent);
+		}
+		else
+		{
+			string text = WireEngine.BylineFor(article);
+			string sub = string.IsNullOrEmpty(text) ? AuthorRoleLabel(article) : (text + "  ·  " + AuthorRoleLabel(article));
+			FitLabel(root, sub, 14f, bylineY, num2, 22f, 13f, _muted);
+		}
+		float x = width - num - 14f;
+		float num3 = height - 20f;
+		Transform transform = Frame(root, "Story subject", x, 9f, num, num3, Color.Lerp(_well, accent, 0.16f));
+		LinkFigure(transform, hero, num, num3);
+		Portrait(transform, hero, 2f, 1f, num - 4f, num3 - 28f);
+		FitLabel(transform, hero.Label, 4f, num3 - 27f, num - 8f, 24f, 15f, Ink, bold: true, center: true);
+		CardFigure[] array = figures.Where(figure => figure != null && !ReferenceEquals(figure, hero) && figure != hero).Take(3).ToArray();
+		if (array.Length != 0 && height >= 162f)
+		{
+			float num4 = num2 / (float)array.Length;
+			float tileWidth = num4 - 5f;
+			for (int i = 0; i < array.Length; i++)
+			{
+				CardFigure cardFigure = array[i];
+				Transform transform2 = PosterPanel(root, "Context", 14f + num4 * (float)i, height - 55f, tileWidth, 43f, accent);
+				LinkFigure(transform2, cardFigure, tileWidth, 43f);
+				bool linked = Plugin.Core.CanOpen(cardFigure) && tileWidth >= 28f;
+				float sidePad = linked ? 18f : 5f;
+				float labelW = Math.Max(20f, tileWidth - sidePad * 2f);
+				FitLabel(transform2, cardFigure.Label, sidePad, 1f, labelW, 22f, 16f, Ink, bold: true, center: true);
+				FitLabel(transform2, cardFigure.Detail, 5f, 22f, Math.Max(20f, tileWidth - 10f), 18f, 11f, _muted, bold: false, center: true);
+			}
+		}
+	}
+
+	private GameObject NewStrip(Transform root, float x, float y, float width, float height)
+	{
+		GameObject gameObject = New("Editorial accent", root);
+		Place(gameObject, x, y, width, height);
+		return gameObject;
+	}
+
+	private void WrapFitLabel(Transform root, string text, float x, float y, float w, float h, float maxSize, float minSize, Color ink, bool bold = false)
+	{
+		TMP_Text label = Label(root, text, x, y, w, h, maxSize, ink, bold, center: false, wrap: true, top: true);
+		label.fontSizeMin = Math.Min(minSize, maxSize);
+		label.fontSizeMax = maxSize;
+		label.enableAutoSizing = true;
+	}
+
+	private static string AuthorRoleLabel(Article article)
+	{
+		string name = AuthorProfiles.Name(article);
+		if (name == "Bleh")
+		{
+			return Plugin.L("Sudhen Wahengbam · caster", "Судхен Вахенгбам · комментатор");
+		}
+		return article?.SenderKind switch
+		{
+			"insider" => Plugin.L("Market reporting", "Трансферный рынок"),
+			"streamer" => Plugin.L("In-career stream", "Эфир в карьере"),
+			"creator" => Plugin.L("Video breakdown", "Видеоразбор"),
+			"media" => Plugin.L("Editorial desk", "Редакция"),
+			_ => Plugin.L("Analysis", "Аналитика")
+		};
+	}
+
 	private void RefreshAuthorBadge(Article article)
 	{
 		if (!AuthorProfiles.Virtual(article))
@@ -137,41 +256,39 @@ internal sealed class PressRoom
 			Place(gameObject, x, y, 23f, 23f);
 			string text = AuthorProfiles.Name(article);
 			DrawAuthor(gameObject, text, 23f, 23f);
-			string text2;
-			if (text == "Bleh")
-			{
-				text2 = Plugin.L("Sudhen Wahengbam · caster", "Судхен Вахенгбам · комментатор");
-			}
-			else
-			{
-				string senderKind = article.SenderKind;
-				string text3 = ((senderKind == "insider") ? Plugin.L("Market reporting", "Трансферный рынок") : ((senderKind == "streamer") ? Plugin.L("In-career stream", "Эфир в карьере") : ((!(senderKind == "media")) ? Plugin.L("Analysis", "Аналитика") : Plugin.L("Editorial desk", "Редакция"))));
-				text2 = text3;
-			}
-			string text4 = text2;
-			FitLabel(root, text + "  ·  " + text4, x + 30f, y, width - 30f, 23f, 13f, accent, bold: true);
+			string roleText = AuthorRoleLabel(article);
+			FitLabel(root, text + "  ·  " + roleText, x + 30f, y, width - 30f, 23f, 13f, accent, bold: true);
 		}
 	}
 
-	private void DrawAuthor(GameObject node, string name, float width, float height)
+	private void DrawAuthor(GameObject node, string name, float width, float height, bool showFullPortrait = false)
 	{
 		Color color = AuthorProfiles.ColorFor(name);
-		Paint(node, color, raycast: false);
-		Texture2D texture2D = AuthorPortrait(name);
+		Paint(node, showFullPortrait ? Color.Lerp(_well, color, 0.2f) : color, raycast: false);
+		Texture2D texture2D = AuthorPortrait(name, showFullPortrait);
 		if ((bool)texture2D)
 		{
 			GameObject gameObject = New("Contributor portrait", node.transform);
-			Stretch(gameObject.GetComponent<RectTransform>(), 2f);
+			float num = (float)texture2D.width / (float)texture2D.height;
+			if (showFullPortrait)
+			{
+				float num2 = Math.Min(height - 2f, (width - 2f) / num);
+				float num3 = num2 * num;
+				Place(gameObject, (width - num3) * 0.5f, height - num2 - 1f, num3, num2);
+			}
+			else
+			{
+				Stretch(gameObject.GetComponent<RectTransform>(), 2f);
+			}
 			RawImage rawImage = gameObject.AddComponent<RawImage>();
 			rawImage.texture = texture2D;
 			rawImage.raycastTarget = false;
-			float num = (float)texture2D.width / (float)texture2D.height;
-			if (num > 1.05f)
+			if (!showFullPortrait && num > 1.05f)
 			{
-				float num2 = 1f / num;
-				rawImage.uvRect = new Rect((1f - num2) * 0.5f, 0f, num2, 1f);
+				float num4 = 1f / num;
+				rawImage.uvRect = new Rect((1f - num4) * 0.5f, 0f, num4, 1f);
 			}
-			else if (num < 0.95f)
+			else if (!showFullPortrait && num < 0.95f)
 			{
 				rawImage.uvRect = new Rect(0f, 1f - num, 1f, num);
 			}
@@ -182,77 +299,28 @@ internal sealed class PressRoom
 		}
 	}
 
-	private Texture2D AuthorPortrait(string name)
+	private Texture2D AuthorPortrait(string name, bool preferBody = false)
 	{
-		//IL_00f9: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0100: Expected O, but got Unknown
 		name = AuthorProfiles.Canonical(name);
-		if (_authorPortraits.TryGetValue(name, out Texture2D result))
+		string cacheKey = preferBody ? (name + ":body") : name;
+		if (_authorPortraits.TryGetValue(cacheKey, out Texture2D result))
 		{
 			return result;
 		}
-		string text = AuthorProfiles.Slug(name);
-		byte[] array = null;
 		Texture2D texture2D = null;
 		try
 		{
-			Stream manifestResourceStream = typeof(AuthorProfiles).Assembly.GetManifestResourceStream("emwire.author." + text + ".png");
-			try
+			string file = AuthorProfiles.PortraitFile(name);
+			if (file.Length != 0)
 			{
-				if (manifestResourceStream != null)
-				{
-					long length = manifestResourceStream.Length;
-					if (length > 0 && length <= 1048576)
-					{
-						array = new byte[manifestResourceStream.Length];
-						int num;
-						for (int i = 0; i < array.Length; i += num)
-						{
-							num = manifestResourceStream.Read(array, i, array.Length - i);
-							if (num == 0)
-							{
-								array = null;
-								break;
-							}
-						}
-					}
-				}
+				texture2D = LoadGamePortrait(file, preferBody);
 			}
-			finally
+			if (!texture2D)
 			{
-				((System.IDisposable)manifestResourceStream)?.Dispose();
-			}
-			if (array == null)
-			{
-				string text2 = AuthorProfiles.PortraitFile(name);
-				if (text2.Length != 0)
+				using Stream stream = typeof(AuthorProfiles).Assembly.GetManifestResourceStream("emwire.author." + AuthorProfiles.Slug(name) + ".png");
+				if (stream != null && stream.Length > 0 && stream.Length <= 1048576)
 				{
-					string text3 = Path.Combine(new string[5]
-					{
-						Paths.BepInExRootPath,
-						"emskin",
-						"swap",
-						"heads",
-						text2
-					});
-					FileInfo val = new FileInfo(text3);
-					if (((FileSystemInfo)val).Exists)
-					{
-						long length = val.Length;
-						if (length > 0 && length <= 524288)
-						{
-							array = File.ReadAllBytes(text3);
-						}
-					}
-				}
-			}
-			if (array != null)
-			{
-				texture2D = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-				if (!texture2D.LoadImage(array, markNonReadable: true))
-				{
-					UnityEngine.Object.Destroy(texture2D);
-					texture2D = null;
+					texture2D = Decode(ReadResource(stream), readable: false);
 				}
 			}
 		}
@@ -265,8 +333,102 @@ internal sealed class PressRoom
 			Plugin.Logger.LogDebug($"EM Community contributor portrait {name}: {ex.Message}");
 			return null;
 		}
-		_authorPortraits[name] = texture2D;
+		_authorPortraits[cacheKey] = texture2D;
 		return texture2D;
+	}
+
+	private static Texture2D LoadGamePortrait(string file, bool preferBody)
+	{
+		string root = Path.Combine(Paths.BepInExRootPath, "emskin", "swap");
+		if (preferBody)
+		{
+			Texture2D body = LoadMaskedPortrait(Path.Combine(root, "bodies"), file);
+			if ((bool)body)
+			{
+				return body;
+			}
+		}
+		return LoadMaskedPortrait(Path.Combine(root, "heads"), file);
+	}
+
+	private static Texture2D LoadMaskedPortrait(string directory, string file)
+	{
+		string colorPath = Path.Combine(directory, file);
+		string alphaPath = Path.ChangeExtension(colorPath, ".a.png");
+		if (!File.Exists(colorPath) || !File.Exists(alphaPath))
+		{
+			return null;
+		}
+		Texture2D colorTex = Decode(File.ReadAllBytes(colorPath), readable: true);
+		Texture2D alphaTex = null;
+		bool success = false;
+		try
+		{
+			alphaTex = Decode(File.ReadAllBytes(alphaPath), readable: true);
+			if (!colorTex || !alphaTex || colorTex.width != alphaTex.width || colorTex.height != alphaTex.height)
+			{
+				return null;
+			}
+			Color32[] pixels = colorTex.GetPixels32();
+			Color32[] mask = alphaTex.GetPixels32();
+			for (int i = 0; i < pixels.Length; i++)
+			{
+				pixels[i].a = mask[i].r;
+			}
+			colorTex.SetPixels32(pixels);
+			colorTex.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+			success = true;
+			return colorTex;
+		}
+		finally
+		{
+			if ((bool)alphaTex)
+			{
+				UnityEngine.Object.Destroy(alphaTex);
+			}
+			if (!success && (bool)colorTex)
+			{
+				UnityEngine.Object.Destroy(colorTex);
+			}
+		}
+	}
+
+	private static byte[] ReadResource(Stream stream)
+	{
+		byte[] array = new byte[stream.Length];
+		int read;
+		for (int i = 0; i < array.Length; i += read)
+		{
+			read = stream.Read(array, i, array.Length - i);
+			if (read == 0)
+			{
+				return null;
+			}
+		}
+		return array;
+	}
+
+	private static Texture2D Decode(byte[] bytes, bool readable)
+	{
+		if (bytes == null)
+		{
+			return null;
+		}
+		Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
+		if (!tex.LoadImage(bytes, !readable))
+		{
+			UnityEngine.Object.Destroy(tex);
+			return null;
+		}
+		if (!readable || tex.format == TextureFormat.RGBA32)
+		{
+			return tex;
+		}
+		Texture2D rgba = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, mipChain: false);
+		rgba.SetPixels32(tex.GetPixels32());
+		rgba.Apply();
+		UnityEngine.Object.Destroy(tex);
+		return rgba;
 	}
 
 	private Article DisplayArticle(Article article)
@@ -438,10 +600,10 @@ internal sealed class PressRoom
 
 	private void BroadcastPoster(Transform root, StoryCard card, CardFigure[] hosts, float width, float height, Color accent)
 	{
-		FitLabel(root, card.Label, 17f, 12f, width - 34f, 18f, 12f, accent, bold: true);
-		FitLabel(root, card.Subtitle, 17f, 31f, width - 34f, 36f, 29f, Ink, bold: true);
-		float num = (width - 34f - 9f) / 2f;
-		float num2 = Math.Max(53f, height - 83f);
+		FitLabel(root, card.Label, 14f, 9f, width - 28f, 17f, 12f, accent, bold: true);
+		FitLabel(root, card.Title, 14f, 27f, width - 28f, 32f, 30f, Ink, bold: true);
+		float num = (width - 28f - 9f) * 0.5f;
+		float num2 = Math.Max(56f, height - 61f - 11f);
 		for (int i = 0; i < hosts.Length; i++)
 		{
 			CardFigure cardFigure = hosts[i];
@@ -449,16 +611,18 @@ internal sealed class PressRoom
 			{
 				continue;
 			}
-			float x = 17f + (float)i * (num + 9f);
-			Transform transform = PosterPanel(root, "Broadcast host", x, 69f, num, num2, accent);
-			float num3 = Math.Min(num * 0.37f, num2 - 14f);
-			GameObject gameObject = New("Host portrait", transform);
-			Place(gameObject, 7f, 7f, num3, num3);
-			DrawAuthor(gameObject, cardFigure.Id, num3, num3);
-			float num4 = num3 + 15f;
-			float w = num - num4 - 5f;
-			FitLabel(transform, cardFigure.Label, num4, num2 * 0.25f - 2f, w, 29f, 23f, Ink, bold: true);
-			FitLabel(transform, cardFigure.Detail, num4, num2 * 0.59f, w, 19f, 13f, _muted);
+			Color hostAccent = Color.Lerp(accent, AuthorProfiles.ColorFor(cardFigure.Id), 0.48f);
+			float x = 14f + (float)i * (num + 9f);
+			Transform transform = PosterPanel(root, "Broadcast host", x, 61f, num, num2, hostAccent);
+			float num3 = Math.Min(num * 0.43f, num2 * 0.84f);
+			GameObject gameObject = New("Game host portrait", transform);
+			Place(gameObject, 5f, 4f, num3, num2 - 8f);
+			DrawAuthor(gameObject, cardFigure.Id, num3, num2 - 8f, showFullPortrait: true);
+			float num4 = num3 + 12f;
+			float w = Math.Max(20f, num - num4 - 7f);
+			float labelH = Math.Min(24f, num2 * 0.38f);
+			FitLabel(transform, cardFigure.Label, num4, num2 * 0.16f, w, labelH, 23f, Ink, bold: true);
+			FitLabel(transform, cardFigure.Detail, num4, num2 * 0.58f, w, Math.Min(18f, num2 * 0.34f), 13f, _muted);
 		}
 	}
 
@@ -466,7 +630,15 @@ internal sealed class PressRoom
 	{
 		int num = ((AuthorProfiles.Virtual(article) && height >= 196f) ? 30 : 0);
 		FitLabel(root, card.Label, 15f, 10f, width - 30f, 18f, 12f, accent, bold: true);
-		FitLabel(root, article.Key.StartsWith("reaction:") ? Plugin.L("Swiss stage", "Швейцарская стадия") : card.Subtitle, 15f, 28f, width - 30f, 33f, 26f, Ink, bold: true);
+		string header = card.Subtitle;
+		if (!string.IsNullOrEmpty(article.Key) && article.Key.StartsWith("reaction:", StringComparison.Ordinal))
+		{
+			string tournamentName = string.IsNullOrEmpty(article.TournamentId)
+				? null
+				: ChunkedStorage<DataTournaments, DataTournament>.Get(article.TournamentId)?.Name;
+			header = !string.IsNullOrEmpty(tournamentName) ? tournamentName : Plugin.L("Swiss stage", "Швейцарская стадия");
+		}
+		FitLabel(root, header, 15f, 28f, width - 30f, 33f, 26f, Ink, bold: true);
 		float tileY = 65f;
 		float tileH = height - tileY - 11f - (float)num;
 		float num2 = Math.Clamp(width * 0.2f, 95f, 190f);
@@ -1306,6 +1478,14 @@ internal sealed class PressRoom
 		if (article.Evidence == "broadcast" && array.Length == 2)
 		{
 			BroadcastPoster(gameObject.transform, storyCard, array, num3, num4, accent);
+		}
+		else if (cardFigure != null && num3 >= 390f && article.Market != null && article.Evidence != "opinion")
+		{
+			MarketPoster(gameObject.transform, article, storyCard, cardFigure, array, num3, num4, accent);
+		}
+		else if (cardFigure != null && num3 >= 390f && article.Evidence == "opinion" && !isSwiss)
+		{
+			DiscussionPoster(gameObject.transform, article, storyCard, cardFigure, array, num3, num4, accent);
 		}
 		else if (isSwiss)
 		{

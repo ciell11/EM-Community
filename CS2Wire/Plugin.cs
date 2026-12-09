@@ -15,14 +15,14 @@ using UnityEngine.Localization.Settings;
 
 namespace CS2Wire;
 
-[BepInPlugin("local.cs2wire", "EM Community", "1.0.0")]
+[BepInPlugin("local.cs2wire", "EM Community", "1.2.0")]
 [BepInDependency("com.gri.emskin", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("local.iamgri.better", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin
 {
 	internal const string Id = "local.cs2wire";
 
-	internal const string Version = "1.0.0";
+	internal const string Version = "1.2.0";
 
 	internal const string DisplayName = "EM Community";
 
@@ -128,7 +128,7 @@ public sealed class Plugin : BasePlugin
 		}
 		catch (Exception ex)
 		{
-			Logger.LogError($"CS2Wire hook {original?.Name ?? postfix}: {ex}");
+			Logger.LogError($"EM Community hook {original?.Name ?? postfix}: {ex}");
 			return false;
 		}
 	}
@@ -209,7 +209,7 @@ public sealed class Plugin : BasePlugin
 		}
 		catch (Exception ex)
 		{
-			Logger.LogWarning($"CS2Wire match capture: {ex.Message}");
+			Logger.LogWarning($"EM Community match capture: {ex.Message}");
 		}
 	}
 
@@ -276,7 +276,7 @@ public sealed class Plugin : BasePlugin
 		}
 		catch (Exception ex)
 		{
-			Logger.LogWarning($"em wire Swiss capture: {ex.Message}");
+			Logger.LogWarning($"EM Community Swiss capture: {ex.Message}");
 		}
 	}
 
@@ -292,7 +292,7 @@ public sealed class Plugin : BasePlugin
 		}
 		catch (Exception ex)
 		{
-			Logger.LogWarning($"CS2Wire transfer capture: {ex.Message}");
+			Logger.LogWarning($"EM Community transfer capture: {ex.Message}");
 		}
 	}
 
@@ -445,7 +445,7 @@ public sealed class Plugin : BasePlugin
 		}
 		catch (Exception ex)
 		{
-			Logger.LogWarning($"CS2Wire final capture: {ex.Message}");
+			Logger.LogWarning($"EM Community final capture: {ex.Message}");
 		}
 	}
 

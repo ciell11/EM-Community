@@ -12,6 +12,8 @@
     <RootNamespace />
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="EMSkinCompatFix\**" />
+    <None Remove="EMSkinCompatFix\**" />
     <None Remove="emwire.author.alejandro-gomis.png" />
     <None Remove="emwire.author.bleh.png" />
     <None Remove="emwire.author.chopper.png" />

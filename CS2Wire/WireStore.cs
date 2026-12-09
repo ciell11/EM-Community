@@ -33,7 +33,7 @@ internal sealed class WireStore
 		{
 			fileExisted = File.Exists(text2);
 			state = fileExisted
-				? (JsonSerializer.Deserialize<WireState>(File.ReadAllText(text2)) ?? throw new InvalidDataException("Empty em wire archive."))
+				? (JsonSerializer.Deserialize<WireState>(File.ReadAllText(text2)) ?? throw new InvalidDataException("Empty EM Community archive."))
 				: new WireState();
 		}
 		catch (Exception ex) when (ex is JsonException || ex is InvalidDataException)
@@ -42,18 +42,18 @@ internal sealed class WireStore
 			try
 			{
 				File.Move(text2, text3);
-				Plugin.Logger.LogWarning($"em wire preserved an unreadable archive at {text3}: {ex.Message}");
+				Plugin.Logger.LogWarning($"EM Community preserved an unreadable archive at {text3}: {ex.Message}");
 			}
 			catch (Exception moveEx) when (moveEx is IOException || moveEx is UnauthorizedAccessException)
 			{
-				Plugin.Logger.LogWarning($"em wire could not move unreadable archive {text2}: {moveEx.Message}");
+				Plugin.Logger.LogWarning($"EM Community could not move unreadable archive {text2}: {moveEx.Message}");
 			}
 			state = new WireState();
 			fileExisted = false;
 		}
 		catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 		{
-			Plugin.Logger.LogWarning($"em wire could not read archive {text2}: {ex.Message}");
+			Plugin.Logger.LogWarning($"EM Community could not read archive {text2}: {ex.Message}");
 			_file = text2;
 			State = new WireState();
 			_dirty = false;
@@ -119,7 +119,7 @@ internal sealed class WireStore
 		}
 		catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
 		{
-			Plugin.Logger.LogWarning($"CS2Wire legacy archive was left in place: {ex.Message}");
+			Plugin.Logger.LogWarning($"EM Community legacy archive was left in place: {ex.Message}");
 			return state.Feed.Count != 0;
 		}
 	}
@@ -153,7 +153,7 @@ internal sealed class WireStore
 		}
 		catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 		{
-			Plugin.Logger.LogWarning($"em wire archive flush deferred: {ex.Message}");
+			Plugin.Logger.LogWarning($"EM Community archive flush deferred: {ex.Message}");
 			try
 			{
 				if (File.Exists(tmp))

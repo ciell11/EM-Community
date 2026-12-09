@@ -8,14 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.0.0-10b981?style=flat-square" alt="Release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v1.2.0-10b981?style=flat-square" alt="Release"></a>
   <a href="https://store.steampowered.com/"><img src="https://img.shields.io/badge/Game-Esports%20Manager%202026-1f6feb?style=flat-square" alt="Game"></a>
   <a href="https://github.com/BepInEx/BepInEx"><img src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-6366f1?style=flat-square" alt="BepInEx 6 IL2CPP"></a>
   <a href="#configuration"><img src="https://img.shields.io/badge/Languages-EN%20%7C%20RU-6effb2?style=flat-square&labelColor=14171d" alt="Languages EN | RU"></a>
 </p>
 
 > [!WARNING]
-> **Early Release (`v1.0.0`):** This build has been audited and bug-fixed at the code level, but **has not been extensively playtested in long careers**, so **bugs may still occur**. Back up your save files before installing on an active career. If you run into an issue, please open an Issue and attach your `BepInEx/LogOutput.log`.
+> **Early Release (`v1.2.0`):** This build has been audited, bug-fixed, and verified against the latest *Esports Manager 2026* game update at the code level, but **has not been extensively playtested in long careers**, so **bugs may still occur**. Back up your save files before installing on an active career. If you run into an issue, please open an Issue and attach your `BepInEx/LogOutput.log`.
 
 ---
 
@@ -29,18 +29,21 @@
 
 ## Features
 
-- **20+ CS2 Scene Voices with Embedded Portraits & Distinct Lenses**
+- **38 CS2 Scene Voices with Embedded & EMSkin Portraits & Distinct Lenses**
   - **Insiders:** `OverDrive`, `harumi`, `KRL`, `NeL`, `Alejandro Gomis`, `DRAFT5`
-  - **Analysts & Casters:** `SPUNJ`, `Pimp`, `Bleh`, `launders`, `YNk`, `kassad`, `Mauisnake`, `striker`
-  - **Streamers & Players:** `StRoGo`, `m3wsu`, `SHOKE`, `deko`, `chopper`, `fl0m`, `ohnePixel`
-  - **Editorial Desks:** `HLTV`, `CS2 News`, `RETAKE NEWS`, `Dust2`
+  - **Analysts & Casters:** `SPUNJ`, `Pimp`, `Bleh`, `launders`, `YNk`, `kassad`, `Mauisnake`, `striker`, `Zeus`, `Marsel`, `Thorin`, `Freya`, `BanKs`, `Machine`, `Scrawny`, `Hawka`, `steel`
+  - **Video Creators:** `voo`, `n0thing`
+  - **Streamers & Players:** `StRoGo`, `m3wsu`, `Evelone`, `SHOKE`, `deko`, `chopper`, `fl0m`, `ohnePixel`, `Shadowkek`, `Mokrivskyi`
+  - **Editorial Desks:** `HLTV`, `CS2 News`, `RETAKE NEWS`, `CS3NEWS`, `Dust2`
+- **102 Community Story Angles & Balanced Editorial Reactions**
+  - Dedicated match, transfer, Swiss stage, roster reshuffle, ranking, form streak, and season-opening commentary alternating between deep role/series breakdowns and watch-party community takes.
 - **Dynamic Career Coverage Driven by Live Game Data**
   - **Transfer Market:** active negotiations, multi-club races, loan moves, transfer-listed players, agreed deals, and rumor follow-ups.
   - **Rosters & Coaching Staff:** starting five changes, roster breakups, coaching appointments/departures, player retirements, and coach/captain notes.
   - **Scout Desk:** expiring contracts and loans, long-term benching, and academy call-ups.
-  - **Tournaments & Matches (Tier 1 / Major):** upsets, overtimes, BO3/BO5 reverse sweeps, MVPs, Major Swiss stage runs, world rankings, 5–0 / 0–5 form streaks, **HLTV Top 20**, and annual role awards.
+  - **Tournaments & Matches (Tier 1 / Major):** upsets, overtimes, BO3/BO5 reverse sweeps, carry watch, rematches, MVPs, Major Swiss stage runs, world rankings, 5–0 / 0–5 form streaks, **HLTV Top 20**, and annual role awards.
 - **In-Game `EM Community` Press Room & Inbox Story Cards**
-  - Visual story cards inside emails with player/team/coach/tournament portraits and clickable links to in-game profiles.
+  - Dedicated **Market**, **Discussion**, **Broadcast**, **Swiss**, **Hero**, **Standings**, **Scoreboard**, and **Lineup** story cards with player/team/coach/tournament portraits and clickable links to in-game profiles.
   - Full series box scores (**K–D**, **+/–**, **ADR**) accessible directly from match emails and the archive.
   - Filters (`All`, `My club`, `Events`, `Market`, `Awards`), search by player/team/author, and story timelines.
 
@@ -60,7 +63,7 @@
 ## Installation
 
 1. Install **BepInEx 6 (Unity IL2CPP)** for *Esports Manager 2026*.
-2. Download **`EM-Community-1.0.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
+2. Download **`EM-Community-1.2.zip`** from [Releases](../../releases) and extract it into your game's root folder so the DLL is located at:
    ```text
    Esports Manager 2026/
    └── BepInEx/

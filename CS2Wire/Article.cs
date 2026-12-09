@@ -22,4 +22,7 @@ internal sealed record Article(
 	string Evidence = "",
 	string TournamentId = "",
 	SeriesBoxScore BoxScore = null,
-	MarketDetails Market = null);
+	MarketDetails Market = null,
+	string CommunityAngle = "",
+	MatchEditorial MatchEditorial = null,
+	RosterEditorial RosterEditorial = null);
