@@ -321,14 +321,36 @@ internal sealed class CoreBridge
 
 	internal TMP_FontAsset Font(bool russian)
 	{
-		GameObject root = InboxRoot();
-		TMP_Text text = root != null ? root.GetComponentInChildren<TMP_Text>(includeInactive: true) : null;
-		TMP_FontAsset font = text != null ? text.font : null;
-		if (font == null || (russian && !font.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
+		TMP_FontAsset Pick(GameObject scope)
 		{
-			return TMP_Settings.defaultFontAsset;
+			if (!scope)
+			{
+				return null;
+			}
+			TMP_Text[] texts = scope.GetComponentsInChildren<TMP_Text>(includeInactive: true);
+			if (texts == null)
+			{
+				return null;
+			}
+			for (int i = 0; i < texts.Length; i++)
+			{
+				TMP_FontAsset candidate = texts[i] ? texts[i].font : null;
+				if ((bool)candidate && (!russian || candidate.HasCharacter('Я', searchFallbacks: true, tryAddCharacter: false)))
+				{
+					return candidate;
+				}
+			}
+			return null;
 		}
-		return font;
+		TMP_FontAsset font = Pick(SidebarRoot)
+			?? Pick(HeaderTop ? HeaderTop.gameObject : null)
+			?? Pick(InboxRoot())
+			?? Pick(MainWindows.Instance ? MainWindows.Instance.gameObject : null);
+		if (font != null)
+		{
+			return font;
+		}
+		return TMP_Settings.defaultFontAsset;
 	}
 
 	internal bool CanOpen(CardFigure figure)

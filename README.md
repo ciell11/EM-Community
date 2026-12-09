@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/media/header-glass.jpg" alt="EM Community — Esports Manager 2026 Mod" width="760">
+  <img src="docs/media/v18-header.jpg" alt="EM Community v1.8 — Esports Manager 2026 Mod" width="760">
 </p>
 
 <p align="center">
   <strong>A living CS2 media ecosystem inside Esports Manager 2026</strong><br>
-  BepInEx 6 (IL2CPP) mod adding a native <strong>Community</strong> tab with CS2 Telegram-style channels (RETAKE NEWS, CS2 NEWS, CS3 NEWS, Чоперина), transfer insiders, analyst breakdowns, streamer takes, and interactive match cards.
+  BepInEx 6 (IL2CPP) mod adding a native <strong>Community</strong> tab with CS2 Telegram-style channels (RETAKE NEWS, CS2 NEWS, CS3 NEWS, chopper:O), transfer insiders, analyst breakdowns, streamer takes, and interactive match cards.
 </p>
 
 <p align="center">
@@ -21,9 +21,9 @@
 
 ## Visual Preview
 
-| Overview & Coverage | News Archive & UI |
+| 3-Pane CS2 Media Hub | Rich Cards, KPI Stats & Native Sync |
 | :---: | :---: |
-| <img src="docs/media/card-overview.jpg" alt="EM Community Overview" width="420"> | <img src="docs/media/card-archive.jpg" alt="EM Community News Archive & UI" width="420"> |
+| <img src="docs/media/v18-hub-preview.jpg" alt="EM Community v1.8 3-Pane Media Hub" width="420"> | <img src="docs/media/v18-cards-preview.jpg" alt="EM Community v1.8 Rich Cards & iamgri Sync" width="420"> |
 
 ---
 
@@ -46,10 +46,10 @@
   - **RETAKE NEWS** (`@retakenews`) — transfer insiders, negotiations, and analyst opinions.
   - **CS2 NEWS** (`@newcsgo`) — match reports, rankings, awards, and confirmed roster moves.
   - **CS3 NEWS** (`@cs3news`) — tournament brackets, Swiss runs, watch parties, and streamers.
-  - **Чоперина / Chopperinho** (`@chopperis`) — chopper's personal channel reacting to his own matches and roster changes.
+  - **chopper:O** (`@chopperis`) — chopper's personal channel reacting to his own matches and roster changes.
 - **3-Pane Editorial Media Hub (`PressRoom`)**
-  - Native **Career** sidebar tab right below **Mail** with player-accent hover glow, unread counter pill, and synced top header title + eyebrow.
-  - Pixel-baked antialiased circular channel & author avatars, SDF rounded cards with crisp hairline borders, type-aware feed cards (inline scoreboards, transfer strips, Telegram quote blocks), clickable `Player ↗` / `Team ↗` / `Tournament ↗` mention chips, responsive match box scores (**K–D**, **+/–**, **ADR**), and cross-channel story threads.
+  - Native **Career** sidebar tab mounted right below **Talk** (`Разговор`) with a minimalist paper-plane outline icon, sampled `iamgri` idle/active colors, hover glow, unread counter pill, and synced top header title + eyebrow.
+  - Pixel-baked antialiased circular channel & author avatars, SDF rounded cards with crisp hairline borders, centered broadcast KPI stat cards (bench days, Top 20 maps & K–D), live in-game player portraits for broadcast hosts (`StRoGo`, `m3wsu`), type-aware feed cards (inline scoreboards, transfer strips, Telegram quote blocks), auto-wrapping clickable `Player ↗` / `Team ↗` / `Tournament ↗` mention chips, responsive match box scores (**K–D**, **+/–**, **ADR**), and cross-channel story threads.
 
 ---
 
@@ -92,14 +92,17 @@ On first launch, a config file is generated at `BepInEx/config/local.cs2wire.cfg
 
 ```text
 CS2Wire/
-├── Plugin.cs          # BepInEx entry point, Harmony hooks, and main Tick() loop
-├── WireEngine.cs      # Editorial engine: market, rosters, matches, rankings, awards, mail delivery
-├── PressRoom.cs       # In-game UI: Inbox story cards, EM Community archive window, box scores
-├── CoreBridge.cs      # Read-only soft bridge to iamgri / EMSkinCore (theme, navigation, watchlist, awards)
-├── WireStore.cs       # Atomic JSON career archive persistence and legacy migration
-├── WireState.cs       # Career state model and deserialization normalization
-├── AuthorProfiles.cs  # Contributor registry, colors, initials, and embedded portrait slugs
-└── *.cs               # Immutable record models (Article, StoryCard, MatchReport, DealNote, etc.)
+├── Plugin.cs                # BepInEx entry point, Harmony hooks, and main Tick() loop
+├── WireEngine.cs            # Editorial engine: market, rosters, matches, rankings, awards, channel routing
+├── CommunityChannel.cs      # Channel enum (All, RETAKE NEWS, CS2 NEWS, CS3 NEWS, chopper:O)
+├── PressRoom.cs             # Shared theme, SDF sprite builders, editorial posters, KPI stat cards & portraits
+├── PressRoom.Navigation.cs  # Native iamgri sidebar mounting (below Talk), icon glyph, and header title/eyebrow sync
+├── PressRoom.Channels.cs    # 3-pane CS2 Media Hub: channel rail, feed cards, live reader & responsive box scores
+├── CoreBridge.cs            # Read-only soft bridge to iamgri / EMSkinCore (theme, font, navigation, watchlist, awards)
+├── WireStore.cs             # Atomic JSON career archive persistence and legacy migration
+├── WireState.cs             # Career state model and deserialization normalization
+├── AuthorProfiles.cs        # 38 contributor profiles, colors, initials, and embedded/EMSkin portrait slugs
+└── *.cs                     # Immutable record models (Article, StoryCard, MatchReport, DealNote, etc.)
 ```
 
 ---

@@ -60,6 +60,14 @@ internal sealed partial class PressRoom
 
 	private float _navHeight;
 
+	private float _lastHostW;
+
+	private float _lastHostH;
+
+	private Color _idleNavIconColor = new Color32(142, 148, 174, 255);
+
+	private Color _idleNavLabelColor = new Color32(176, 181, 200, 255);
+
 	private string _pageAtOpen = "";
 
 	private string _customPageAtOpen = "";
@@ -68,17 +76,21 @@ internal sealed partial class PressRoom
 
 	private bool _loggedCanvasMount;
 
-	private bool MountAfterMail(Transform sidebar, float height)
+	private bool MountAfterTalk(Transform sidebar, float height)
 	{
-		Transform mailNav = sidebar ? sidebar.Find("Nav-inbox") : null;
-		RectTransform mailRect = mailNav ? mailNav.GetComponent<RectTransform>() : null;
-		if (!mailRect || !mailNav.GetComponent<Button>() || !mailNav.Find("Label") || !mailNav.Find("Badge/T"))
+		Transform anchorNav = sidebar ? (sidebar.Find("Nav-talk") ?? sidebar.Find("Nav-inbox")) : null;
+		Transform templateNav = sidebar ? (sidebar.Find("Nav-inbox") ?? anchorNav) : null;
+		RectTransform anchorRect = anchorNav ? anchorNav.GetComponent<RectTransform>() : null;
+		if (!anchorRect || !templateNav || !templateNav.GetComponent<Button>() || !templateNav.Find("Label") || !templateNav.Find("Badge/T"))
 		{
 			return false;
 		}
-		float rowH = Math.Max(36f, mailRect.rect.height);
-		float insertTop = -mailRect.anchoredPosition.y + rowH;
-		float maxBottom = insertTop;
+		float rowH = Math.Max(36f, anchorRect.rect.height);
+		float insertTop = -anchorRect.anchoredPosition.y + rowH;
+		float maxTop = insertTop;
+		float lastRowH = rowH;
+		float bottomLimit = height - 80f;
+		bool sampledIdle = false;
 
 		for (int i = 0; i < sidebar.childCount; i++)
 		{
@@ -97,38 +109,77 @@ internal sealed partial class PressRoom
 					_nativeNavButtons.Add(btn);
 				}
 			}
+			if (isNav && !sampledIdle)
+			{
+				RawImage act = child.Find("Active")?.GetComponent<RawImage>();
+				bool isActiveRow = (bool)act && act.gameObject.activeInHierarchy && act.color.a > 0.04f;
+				if (!isActiveRow)
+				{
+					RawImage ic = child.Find("Icon")?.GetComponent<RawImage>();
+					TMP_Text lb = child.Find("Label")?.GetComponent<TMP_Text>();
+					if ((bool)ic && ic.color.a > 0.2f)
+					{
+						_idleNavIconColor = ic.color;
+					}
+					if ((bool)lb && lb.color.a > 0.2f)
+					{
+						_idleNavLabelColor = lb.color;
+						sampledIdle = true;
+					}
+				}
+			}
 			RectTransform rt = child.GetComponent<RectTransform>();
-			if ((bool)rt && rt.anchorMin.y >= 0.99f && rt.anchorMax.y >= 0.99f)
+			if (!rt)
+			{
+				continue;
+			}
+			// Detect bottom-anchored elements (e.g. Settings) so shifted rows never clip into them
+			if (rt.anchorMax.y <= 0.1f && rt.rect.height > 10f && rt.rect.height < 140f)
+			{
+				float topFromBottom = rt.anchoredPosition.y + rt.rect.height * (1f - rt.pivot.y);
+				float candLimit = height - Math.Max(68f, topFromBottom + 14f);
+				if (candLimit < bottomLimit && candLimit > insertTop + 120f)
+				{
+					bottomLimit = candLimit;
+				}
+			}
+			if (rt.anchorMin.y >= 0.99f && rt.anchorMax.y >= 0.99f)
 			{
 				float top = -rt.anchoredPosition.y;
 				bool isGroupHeader = child.name.StartsWith("G", StringComparison.Ordinal) && (bool)child.GetComponent<TMP_Text>();
 				if (top >= insertTop - 0.5f && (isNav || isGroupHeader))
 				{
 					_shiftedNavRows.Add(new NavRow(rt, rt.anchoredPosition, rt.localScale));
-					maxBottom = Math.Max(maxBottom, top + rt.rect.height * rt.localScale.y);
+					if (top >= maxTop)
+					{
+						maxTop = top;
+						lastRowH = Math.Max(24f, rt.rect.height * rt.localScale.y);
+					}
 				}
 			}
 		}
 
-		// Shift rows below Mail cleanly WITHOUT squashing localScale.y (keeps text & icons razor-sharp!)
-		float available = Math.Max(1f, height - 64f - (insertTop + rowH));
-		float span = Math.Max(1f, maxBottom - insertTop);
-		float spacingRatio = Math.Clamp(available / span, 0.80f, 1f);
+		// Shift rows below Talk cleanly WITHOUT squashing localScale.y and guarantee full bottom clearance
+		float maxAllowedTop = Math.Max(insertTop + rowH + 40f, bottomLimit - lastRowH);
+		float originalSpan = Math.Max(1f, maxTop - insertTop);
+		float availableSpan = Math.Max(1f, maxAllowedTop - (insertTop + rowH));
+		float spacingRatio = Math.Clamp(availableSpan / originalSpan, 0.72f, 1f);
+		float stepH = (spacingRatio < 0.94f) ? Math.Max(34f, rowH * Math.Max(0.88f, spacingRatio)) : rowH;
 		foreach (NavRow row in _shiftedNavRows)
 		{
 			float offsetFromInsert = -row.Position.y - insertTop;
-			float newTop = insertTop + rowH + offsetFromInsert * spacingRatio;
+			float newTop = insertTop + stepH + offsetFromInsert * spacingRatio;
 			row.Rect.anchoredPosition = new Vector2(row.Position.x, -newTop);
 			row.Rect.localScale = row.Scale;
 		}
 
-		_channelsNav = UnityEngine.Object.Instantiate(mailNav.gameObject, sidebar, worldPositionStays: false);
+		_channelsNav = UnityEngine.Object.Instantiate(templateNav.gameObject, sidebar, worldPositionStays: false);
 		_channelsNav.name = "EM Community · Nav";
 		Transform navT = _channelsNav.transform;
-		navT.SetSiblingIndex(mailNav.GetSiblingIndex() + 1);
+		navT.SetSiblingIndex(anchorNav.GetSiblingIndex() + 1);
 		RectTransform navRt = navT.GetComponent<RectTransform>();
-		navRt.anchoredPosition = new Vector2(mailRect.anchoredPosition.x, -insertTop);
-		navRt.localScale = mailRect.localScale;
+		navRt.anchoredPosition = new Vector2(anchorRect.anchoredPosition.x, -insertTop);
+		navRt.localScale = anchorRect.localScale;
 
 		_navLabel = navT.Find("Label")?.GetComponent<TMP_Text>();
 		_navPulse = navT.Find("Badge")?.gameObject;
@@ -193,7 +244,7 @@ internal sealed partial class PressRoom
 		{
 			return _communityGlyph;
 		}
-		// Clean antialiased 40x40 speech/broadcast feed icon (Telegram/community style)
+		// Minimalist Lucide-style thin-stroke Paper Plane (Telegram/Channels icon, distinct from Talk bubble)
 		const int s = 40;
 		Color32[] px = new Color32[s * s];
 		for (int y = 0; y < s; y++)
@@ -202,29 +253,14 @@ internal sealed partial class PressRoom
 			{
 				float fx = x + 0.5f;
 				float fy = y + 0.5f;
-				// Rounded chat bubble body: x in [5..35], y in [11..34], r = 5
-				float bx = Math.Abs(fx - 20f) - 10f;
-				float by = Math.Abs(fy - 22.5f) - 6.5f;
-				float dOuter = Mathf.Sqrt(Math.Max(bx, 0f) * Math.Max(bx, 0f) + Math.Max(by, 0f) * Math.Max(by, 0f)) + Math.Min(Math.Max(bx, by), 0f) - 5f;
-				float dStroke = Math.Abs(dOuter + 1.4f) - 1.45f;
-				float aBubble = Mathf.Clamp01(0.55f - dStroke);
-
-				// Cut small opening at bottom-left for tail
-				if (fx > 10.5f && fx < 17.5f && fy < 14f)
-				{
-					aBubble = 0f;
-				}
-				// Tail triangle segments: (11,12) -> (9,6) -> (18,12)
-				float dTail1 = SegDist(fx, fy, 11.2f, 12.2f, 9.2f, 6.2f) - 1.35f;
-				float dTail2 = SegDist(fx, fy, 9.2f, 6.2f, 17.2f, 11.8f) - 1.35f;
-				float aTail = Math.Max(Mathf.Clamp01(0.55f - dTail1), Mathf.Clamp01(0.55f - dTail2));
-
-				// Two sleek message lines inside bubble
-				float dLine1 = SegDist(fx, fy, 12.5f, 25.5f, 27.5f, 25.5f) - 1.35f;
-				float dLine2 = SegDist(fx, fy, 12.5f, 19.5f, 23.0f, 19.5f) - 1.35f;
-				float aLines = Math.Max(Mathf.Clamp01(0.55f - dLine1), Mathf.Clamp01(0.55f - dLine2));
-
-				float a = Math.Max(aBubble, Math.Max(aTail, aLines));
+				// Tip (33.5, 33.5), Left wing (6.5, 23.0), Fold (18.5, 19.5), Bottom wing (22.5, 6.5)
+				float d1 = SegDist(fx, fy, 33.5f, 33.5f, 6.5f, 23.0f) - 1.15f;
+				float d2 = SegDist(fx, fy, 6.5f, 23.0f, 18.5f, 19.5f) - 1.15f;
+				float d3 = SegDist(fx, fy, 18.5f, 19.5f, 22.5f, 6.5f) - 1.15f;
+				float d4 = SegDist(fx, fy, 22.5f, 6.5f, 33.5f, 33.5f) - 1.15f;
+				float d5 = SegDist(fx, fy, 18.5f, 19.5f, 33.0f, 33.0f) - 1.05f;
+				float d = Math.Min(Math.Min(d1, d2), Math.Min(Math.Min(d3, d4), d5));
+				float a = Mathf.Clamp01(0.55f - d);
 				px[y * s + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
 			}
 		}
@@ -432,7 +468,7 @@ internal sealed partial class PressRoom
 		}
 
 		float hostHeight = sidebarGo ? sidebarGo.GetComponent<RectTransform>().rect.height : host.rect.height;
-		if (!_channelsNav || _channelsHost != host || _navSidebar != sidebar || Math.Abs(hostHeight - _navHeight) > 1f)
+		if (!_channelsNav || _channelsHost != host || _navSidebar != sidebar || Math.Abs(hostHeight - _navHeight) > 2f)
 		{
 			bool wasOpen = (bool)_window && _window.activeSelf && _channelsHost == host && _navSidebar == sidebar;
 			ReleaseNavigation();
@@ -457,6 +493,10 @@ internal sealed partial class PressRoom
 			{
 				HideChannels();
 			}
+			else if (Math.Abs(host.rect.width - _lastHostW) > 3f || Math.Abs(host.rect.height - _lastHostH) > 3f)
+			{
+				OpenChannels();
+			}
 			else
 			{
 				ShowCommunityTitle();
@@ -478,13 +518,13 @@ internal sealed partial class PressRoom
 	private void MountNavigation(Transform sidebar, RectTransform host, float height)
 	{
 		ReadTheme();
-		if (MountAfterMail(sidebar, height))
+		if (MountAfterTalk(sidebar, height))
 		{
 			RefreshNavBadge();
 			if (!_loggedSidebarMount)
 			{
 				_loggedSidebarMount = true;
-				Plugin.Logger.LogInfo("EM Community navigation mounted (Career sidebar, after Mail).");
+				Plugin.Logger.LogInfo("EM Community navigation mounted (Career sidebar, below Talk).");
 			}
 			return;
 		}
@@ -563,8 +603,8 @@ internal sealed partial class PressRoom
 			}
 
 			bool hover = _navHovered && !active;
-			Color idleIcon = new Color32(154, 157, 175, 255);
-			Color idleLabel = new Color32(196, 199, 212, 255);
+			Color idleIcon = _idleNavIconColor;
+			Color idleLabel = _idleNavLabelColor;
 			_nativeNavFade.color = active
 				? new Color(_accent.r, _accent.g, _accent.b, 0.22f)
 				: (hover ? new Color(_accent.r, _accent.g, _accent.b, 0.095f) : Color.clear);
@@ -576,9 +616,9 @@ internal sealed partial class PressRoom
 			}
 			if ((bool)_nativeNavIcon)
 			{
-				_nativeNavIcon.color = active ? _accent : (hover ? Color.Lerp(idleIcon, _accent, 0.6f) : idleIcon);
+				_nativeNavIcon.color = active ? _accent : (hover ? Color.Lerp(idleIcon, _accent, 0.55f) : idleIcon);
 			}
-			_navLabel.color = (active || hover) ? Color.white : idleLabel;
+			_navLabel.color = active ? Color.white : (hover ? Color.Lerp(idleLabel, Color.white, 0.7f) : idleLabel);
 			_navLabel.fontStyle = active ? FontStyles.Bold : FontStyles.Normal;
 		}
 

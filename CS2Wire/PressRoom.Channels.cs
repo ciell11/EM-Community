@@ -71,25 +71,40 @@ internal sealed partial class PressRoom
 		_openedBox = null;
 
 		_window = New("EM Community · Channels", _channelsHost);
+		LayoutRebuilder.ForceRebuildLayoutImmediate(_channelsHost);
 		RectTransform winRt = _window.GetComponent<RectTransform>();
 		Stretch(winRt, 0f);
 		float sideW = _navSidebar ? _navSidebar.GetComponent<RectTransform>().rect.width : 220f;
 		float leftPad = Math.Max(200f, sideW) + 18f;
-		winRt.offsetMin = new Vector2(leftPad, 14f);
-		winRt.offsetMax = new Vector2(-18f, -84f);
+		float headerH = 84f;
+		Transform headerTop = Plugin.Core.HeaderTop;
+		if ((bool)headerTop)
+		{
+			RectTransform hRt = headerTop.GetComponent<RectTransform>();
+			if ((bool)hRt && hRt.rect.height > 40f && hRt.rect.height < 140f)
+			{
+				headerH = hRt.rect.height;
+			}
+		}
+		float topInset = Math.Clamp(headerH + 8f, 92f, 120f);
+		float bottomInset = 14f;
+		winRt.offsetMin = new Vector2(leftPad, bottomInset);
+		winRt.offsetMax = new Vector2(-18f, -topInset);
 		_window.transform.SetAsLastSibling();
 		Paint(_window, _pageBg, raycast: true, round: false);
 
-		float availW = Math.Max(360f, _channelsHost.rect.width - leftPad - 18f);
-		float availH = Math.Max(280f, _channelsHost.rect.height - 98f);
+		_lastHostW = _channelsHost.rect.width;
+		_lastHostH = _channelsHost.rect.height;
+		float availW = Math.Max(360f, _lastHostW - leftPad - 18f);
+		float availH = Math.Max(280f, _lastHostH - topInset - bottomInset);
 		float scale = 1f;
-		if (availW < 960f || availH < 520f)
+		if (availW < 920f || availH < 480f)
 		{
-			scale = Math.Clamp(Math.Min(availW / 960f, availH / 520f), 0.45f, 1f);
+			scale = Math.Clamp(Math.Min(availW / 920f, availH / 480f), 0.45f, 1f);
 		}
 		_hubW = availW / scale;
 		_hubH = availH / scale;
-		_wideHub = _hubW >= 1020f;
+		_wideHub = _hubW >= 1000f;
 
 		GameObject ws = New("Community workspace", _window.transform);
 		RectTransform wsRt = ws.GetComponent<RectTransform>();
@@ -515,15 +530,18 @@ internal sealed partial class PressRoom
 		string rubric = PostRubric(post, ch);
 		Color rubricColor = PostRubricColor(post, chColor);
 		float dateW = 58f;
-		float rubricW = Math.Clamp(16f + rubric.Length * 6.2f, 54f, 118f);
-		float leftMaxW = Math.Max(80f, width - 46f - dateW - rubricW - 22f);
+		float rubricW = Math.Clamp(20f + rubric.Length * 7.4f, 58f, 136f);
+		float leftMaxW = Math.Max(70f, width - 46f - dateW - rubricW - 22f);
 
 		FitLabel(card, headerLeft, 45f, 11f, leftMaxW, 20f, 12f, chColor, bold: true);
 
 		// Rubric pill
 		float rubricX = width - dateW - rubricW - 14f;
 		Transform rPill = BadgePillSurface(card, "Rubric", rubricX, 12f, rubricW, 19f, Color.Lerp(_well, rubricColor, 0.25f));
-		Label(rPill, rubric, 4f, 0f, rubricW - 8f, 19f, 9.5f, rubricColor, bold: true, center: true);
+		TMP_Text rLbl = Label(rPill, rubric, 5f, 0f, rubricW - 10f, 19f, 9.5f, rubricColor, bold: true, center: true);
+		rLbl.fontSizeMin = 8f;
+		rLbl.fontSizeMax = 9.5f;
+		rLbl.enableAutoSizing = true;
 
 		// Date + unread dot
 		FitLabel(card, DateShort(post.Day), width - dateW - 12f, 12f, dateW - (unread ? 10f : 0f), 19f, 10.5f, _dim, bold: false, center: true);
@@ -532,8 +550,9 @@ internal sealed partial class PressRoom
 			BadgePillSurface(card, "Dot", width - 16f, 18f, 7f, 7f, chColor);
 		}
 
-		// Row 2: Bold Headline
-		WrapFitLabel(card, post.Title, 14f, 39f, width - 28f, 38f, 16f, 13.5f, isSelected ? Color.white : Ink, bold: true);
+		// Row 2: Consistent Bold Headline (no per-card autosize jumping)
+		TMP_Text cardHead = Label(card, post.Title, 14f, 38f, width - 28f, 39f, 14.5f, isSelected ? Color.white : Ink, bold: true, center: false, wrap: true, top: true);
+		cardHead.overflowMode = TextOverflowModes.Ellipsis;
 
 		// Row 3: Signature Visual Widget by Post Type
 		float bodyY = 82f;
@@ -556,9 +575,12 @@ internal sealed partial class PressRoom
 			// RETAKE NEWS signature transfer strip
 			Transform strip = PillSurface(card, "Transfer strip", 14f, bodyY, bodyW, bodyH, Color.Lerp(_well, chColor, 0.09f), new Color(chColor.r, chColor.g, chColor.b, 0.24f));
 			string statusTag = MarketStatusLabel(post.Market);
-			float stW = Math.Clamp(16f + statusTag.Length * 6.3f, 70f, 128f);
+			float stW = Math.Clamp(24f + statusTag.Length * 7.8f, 78f, 148f);
 			Transform stPill = BadgePillSurface(strip, "Status", 8f, (bodyH - 22f) * 0.5f, stW, 22f, Color.Lerp(_well, rubricColor, 0.32f));
-			Label(stPill, statusTag, 4f, 0f, stW - 8f, 22f, 10f, rubricColor, bold: true, center: true);
+			TMP_Text stLbl = Label(stPill, statusTag, 5f, 0f, stW - 10f, 22f, 10f, rubricColor, bold: true, center: true);
+			stLbl.fontSizeMin = 8.2f;
+			stLbl.fontSizeMax = 10f;
+			stLbl.enableAutoSizing = true;
 
 			string route = post.Card?.Subtitle;
 			if (string.IsNullOrEmpty(route))
@@ -690,17 +712,17 @@ internal sealed partial class PressRoom
 			}
 		}
 
-		// Collect unique clickable mentions (players, coaches, teams, tournament)
+		// Collect unique clickable mentions (players, coaches, teams, tournament) — never allow blank labels
 		List<CardFigure> mentions = new List<CardFigure>();
 		HashSet<string> seenMention = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (CardFigure fig in figures)
 		{
-			if (fig != null && !string.IsNullOrEmpty(fig.Id) && Plugin.Core.CanOpen(fig) && seenMention.Add(fig.Kind + ":" + fig.Id))
+			if (fig != null && !string.IsNullOrEmpty(fig.Id) && !string.IsNullOrWhiteSpace(fig.Label) && Plugin.Core.CanOpen(fig) && seenMention.Add(fig.Kind + ":" + fig.Id))
 			{
 				mentions.Add(fig);
 			}
 		}
-		if (tournament != null && seenMention.Add(tournament.Kind + ":" + tournament.Id))
+		if (tournament != null && !string.IsNullOrWhiteSpace(tournament.Label) && seenMention.Add(tournament.Kind + ":" + tournament.Id))
 		{
 			mentions.Add(tournament);
 		}
@@ -710,32 +732,51 @@ internal sealed partial class PressRoom
 			.Take(4)
 			.ToArray();
 
-		// Measure text heights accurately for the exact reader width
-		float innerW = width - 40f;
+		// Measure text heights accurately for the exact reader width (consistent fixed typography, zero clipping)
+		float innerW = width - 44f;
 		GameObject measureGo = New("Measure", pane);
-		TMP_Text mTitle = Label(measureGo.transform, article.Title, 0f, 0f, innerW, 120f, 23f, Ink, bold: true, center: false, wrap: true, top: true);
-		float titleH = Math.Clamp(mTitle.GetPreferredValues(article.Title ?? "", innerW, 0f).y + 6f, 30f, 76f);
+		TMP_Text mTitle = Label(measureGo.transform, article.Title, 0f, 0f, innerW, 140f, 20.5f, Ink, bold: true, center: false, wrap: true, top: true);
+		mTitle.ForceMeshUpdate();
+		float titleH = Math.Clamp(mTitle.GetPreferredValues(article.Title ?? "", innerW, 0f).y + 12f, 32f, 110f);
 
-		TMP_Text mBody = Label(measureGo.transform, bodyText, 0f, 0f, innerW, 200f, 15.5f, Ink, bold: false, center: false, wrap: true, top: true);
-		float bodyH = (bodyText.Length == 0) ? 0f : Math.Max(26f, mBody.GetPreferredValues(bodyText, innerW, 0f).y + 10f);
+		TMP_Text mBody = Label(measureGo.transform, bodyText, 0f, 0f, innerW, 300f, 15f, Ink, bold: false, center: false, wrap: true, top: true);
+		mBody.ForceMeshUpdate();
+		float bodyH = (bodyText.Length == 0) ? 0f : Math.Max(28f, mBody.GetPreferredValues(bodyText, innerW, 0f).y + 14f);
 
 		float quoteH = 0f;
 		if (!string.IsNullOrEmpty(quoteText))
 		{
 			float qTextW = innerW - 36f;
-			TMP_Text mQuote = Label(measureGo.transform, quoteText, 0f, 0f, qTextW, 200f, 15.5f, Ink, bold: false, center: false, wrap: true, top: true);
-			quoteH = Math.Max(82f, 44f + mQuote.GetPreferredValues(quoteText, qTextW, 0f).y + 18f);
+			TMP_Text mQuote = Label(measureGo.transform, "«" + quoteText + "»", 0f, 0f, qTextW, 240f, 15f, Ink, bold: false, center: false, wrap: true, top: true);
+			mQuote.ForceMeshUpdate();
+			quoteH = Math.Max(84f, 48f + mQuote.GetPreferredValues("«" + quoteText + "»", qTextW, 0f).y + 20f);
 		}
 		Discard(measureGo);
 
-		float mentionsH = (mentions.Count > 0) ? 62f : 0f;
+		int mentionRows = 0;
+		if (mentions.Count > 0)
+		{
+			mentionRows = 1;
+			float testX = 4f;
+			foreach (CardFigure fig in mentions)
+			{
+				float cw = Math.Clamp(24f + ((fig.Label ?? "").Length + 2) * 7.2f, 78f, Math.Min(260f, innerW));
+				if (testX > 4f && testX + cw > innerW + 4f)
+				{
+					mentionRows++;
+					testX = 4f;
+				}
+				testX += cw + 8f;
+			}
+		}
+		float mentionsH = (mentionRows > 0) ? (24f + mentionRows * 38f) : 0f;
 		float relatedH = (related.Length > 0) ? (34f + related.Length * 44f) : 0f;
 		float totalH = 14f + titleH + 12f
 			+ (graphicH > 0f ? (graphicH + 16f) : 0f)
 			+ (bodyH > 0f ? (bodyH + 14f) : 0f)
 			+ (quoteH > 0f ? (quoteH + 16f) : 0f)
 			+ (mentionsH > 0f ? (mentionsH + 12f) : 0f)
-			+ relatedH + 20f;
+			+ relatedH + 24f;
 
 		float scrollY = 64f;
 		float scrollH = height - scrollY - 12f;
@@ -743,8 +784,9 @@ internal sealed partial class PressRoom
 
 		float y = 8f;
 
-		// 1. Headline
-		WrapFitLabel(scroll, article.Title, 4f, y, innerW, titleH, 23f, 16f, Color.white, bold: true);
+		// 1. Headline (consistent 20.5f Bold wrapped cleanly inside innerW — never clips right edge!)
+		TMP_Text headTxt = Label(scroll, article.Title, 4f, y, innerW, titleH, 20.5f, Color.white, bold: true, center: false, wrap: true, top: true);
+		headTxt.overflowMode = TextOverflowModes.Ellipsis;
 		y += titleH + 12f;
 
 		// 2. Editorial Visual Cover Graphic
@@ -759,7 +801,8 @@ internal sealed partial class PressRoom
 		// 3. Body Copy
 		if (bodyH > 0f)
 		{
-			Label(scroll, bodyText, 4f, y, innerW, bodyH, 15.5f, Color.Lerp(Ink, _muted, 0.12f), bold: false, center: false, wrap: true, top: true);
+			TMP_Text bTxt = Label(scroll, bodyText, 4f, y, innerW, bodyH, 15f, Color.Lerp(Ink, _muted, 0.12f), bold: false, center: false, wrap: true, top: true);
+			bTxt.overflowMode = TextOverflowModes.Overflow;
 			y += bodyH + 14f;
 		}
 
@@ -771,7 +814,7 @@ internal sealed partial class PressRoom
 
 			string speakerName = AuthorProfiles.Virtual(article) ? AuthorProfiles.Name(article) : (!string.IsNullOrEmpty(byline) ? byline : ChannelName(ch));
 			string speakerRole = (ch == CommunityChannel.Chopper)
-				? Plugin.L("Chopperinho · personal channel", "Чоперина · личный канал")
+				? Plugin.L("chopper:O · personal channel", "chopper:O · личный канал")
 				: AuthorRoleLabel(article);
 
 			if (ch == CommunityChannel.Chopper)
@@ -789,11 +832,11 @@ internal sealed partial class PressRoom
 
 			FitLabel(qCard, speakerName, 52f, 9f, innerW - 66f, 18f, 13.5f, chColor, bold: true);
 			FitLabel(qCard, speakerRole, 52f, 26f, innerW - 66f, 14f, 10.5f, _muted);
-			Label(qCard, "«" + quoteText + "»", 16f, 46f, innerW - 32f, quoteH - 54f, 15.5f, Ink, bold: false, center: false, wrap: true, top: true);
+			Label(qCard, "«" + quoteText + "»", 16f, 46f, innerW - 32f, quoteH - 54f, 15f, Ink, bold: false, center: false, wrap: true, top: true);
 			y += quoteH + 16f;
 		}
 
-		// 5. Clickable Mention Chips
+		// 5. Clickable Mention Chips (auto-wrapping rows, never blank)
 		if (mentions.Count > 0)
 		{
 			TMP_Text mEye = Label(scroll, Plugin.L("MENTIONED IN POST", "УПОМИНАНИЯ В ПОСТЕ"), 4f, y, innerW, 16f, 10.5f, _dim, bold: true);
@@ -804,11 +847,12 @@ internal sealed partial class PressRoom
 			foreach (CardFigure fig in mentions)
 			{
 				CardFigure captured = fig;
-				string lbl = (fig.Label ?? "") + " ↗";
-				float cw = Math.Clamp(22f + lbl.Length * 7.2f, 76f, 188f);
-				if (chipX + cw > innerW + 4f)
+				string lbl = fig.Label.Trim() + " ↗";
+				float cw = Math.Clamp(24f + lbl.Length * 7.2f, 78f, Math.Min(260f, innerW));
+				if (chipX > 4f && chipX + cw > innerW + 4f)
 				{
-					break;
+					chipX = 4f;
+					y += 38f;
 				}
 				PillButton(scroll, lbl, chipX, y, cw, 30f, () => OpenFigure(captured), false, chColor);
 				chipX += cw + 8f;
@@ -1312,14 +1356,64 @@ internal sealed partial class PressRoom
 		Texture2D baked = null;
 		try
 		{
-			using Stream s = typeof(AuthorProfiles).Assembly.GetManifestResourceStream("emwire.author." + AuthorProfiles.Slug(name) + ".png");
-			if (s != null && s.Length > 0 && s.Length <= 1048576)
+			string portraitFile = AuthorProfiles.PortraitFile(name);
+			if (portraitFile.Length != 0)
 			{
-				Texture2D src = Decode(ReadResource(s), readable: true);
-				if ((bool)src)
+				string swapRoot = Path.Combine(BepInEx.Paths.BepInExRootPath, "emskin", "swap");
+				string bodyPath = Path.Combine(swapRoot, "bodies", portraitFile);
+				string headPath = Path.Combine(swapRoot, "heads", portraitFile);
+				string chosenPath = File.Exists(bodyPath) ? bodyPath : (File.Exists(headPath) ? headPath : null);
+				if (chosenPath != null)
 				{
-					baked = BakeCircularTexture(src, 96, topBias: true);
-					UnityEngine.Object.Destroy(src);
+					Texture2D src = Decode(File.ReadAllBytes(chosenPath), readable: true);
+					Texture2D maskTex = null;
+					try
+					{
+						if ((bool)src)
+						{
+							string alphaPath = Path.ChangeExtension(chosenPath, ".a.png");
+							if (File.Exists(alphaPath))
+							{
+								maskTex = Decode(File.ReadAllBytes(alphaPath), readable: true);
+								if ((bool)maskTex && maskTex.width == src.width && maskTex.height == src.height)
+								{
+									Color bg = Color.Lerp(_well, AuthorProfiles.ColorFor(name), 0.28f);
+									Color32[] px = src.GetPixels32();
+									Color32[] mk = maskTex.GetPixels32();
+									for (int i = 0; i < px.Length; i++)
+									{
+										float a = mk[i].r / 255f;
+										px[i] = new Color32(
+											(byte)Mathf.RoundToInt(Mathf.Lerp(bg.r * 255f, px[i].r, a)),
+											(byte)Mathf.RoundToInt(Mathf.Lerp(bg.g * 255f, px[i].g, a)),
+											(byte)Mathf.RoundToInt(Mathf.Lerp(bg.b * 255f, px[i].b, a)),
+											255);
+									}
+									src.SetPixels32(px);
+									src.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+								}
+							}
+							baked = BakeCircularTexture(src, 96, topBias: true);
+						}
+					}
+					finally
+					{
+						if ((bool)maskTex) UnityEngine.Object.Destroy(maskTex);
+						if ((bool)src) UnityEngine.Object.Destroy(src);
+					}
+				}
+			}
+			if (!baked)
+			{
+				using Stream s = typeof(AuthorProfiles).Assembly.GetManifestResourceStream("emwire.author." + AuthorProfiles.Slug(name) + ".png");
+				if (s != null && s.Length > 0 && s.Length <= 1048576)
+				{
+					Texture2D src = Decode(ReadResource(s), readable: true);
+					if ((bool)src)
+					{
+						baked = BakeCircularTexture(src, 96, topBias: true);
+						UnityEngine.Object.Destroy(src);
+					}
 				}
 			}
 		}
@@ -1601,17 +1695,21 @@ internal sealed partial class PressRoom
 		{
 			return quote;
 		}
-		return (post.Body ?? "")
-			.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			.FirstOrDefault(line => !line.StartsWith("Комментарий в карьере", StringComparison.OrdinalIgnoreCase) && !line.StartsWith("Career commentary", StringComparison.OrdinalIgnoreCase))
-			?? "";
+		string title = post.Title ?? "";
+		string[] lines = (post.Body ?? "")
+			.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		string best = lines.FirstOrDefault(line =>
+			!line.StartsWith("Комментарий в карьере", StringComparison.OrdinalIgnoreCase)
+			&& !line.StartsWith("Career commentary", StringComparison.OrdinalIgnoreCase)
+			&& !(line.Length < 26 && title.Contains(line, StringComparison.OrdinalIgnoreCase)));
+		return best ?? lines.FirstOrDefault() ?? "";
 	}
 
 	private static string PostRubric(Article post, CommunityChannel ch)
 	{
 		if (ch == CommunityChannel.Chopper)
 		{
-			return Plugin.L("CHOPPER", "ЧОПЕРИНА");
+			return "CHOPPER";
 		}
 		string key = post.Key ?? "";
 		if (post.Market != null)
@@ -1715,7 +1813,7 @@ internal sealed partial class PressRoom
 			CommunityChannel.Retake => new Color32(116, 146, 255, 255),   // Royal electric indigo (matches RETAKE logo)
 			CommunityChannel.Cs2News => new Color32(247, 185, 36, 255),   // Official CS2 NEWS amber-gold
 			CommunityChannel.Cs3News => new Color32(56, 152, 255, 255),   // Official CS3 NEWS vivid azure
-			CommunityChannel.Chopper => new Color32(52, 211, 153, 255),   // Fresh emerald green (Чоперина)
+			CommunityChannel.Chopper => new Color32(52, 211, 153, 255),   // Fresh emerald green (chopper:O)
 			_ => _accent
 		};
 	}
@@ -1727,7 +1825,7 @@ internal sealed partial class PressRoom
 			CommunityChannel.Retake => "RETAKE NEWS",
 			CommunityChannel.Cs2News => "CS2 NEWS",
 			CommunityChannel.Cs3News => "CS3 NEWS",
-			CommunityChannel.Chopper => Plugin.L("Chopperinho", "Чоперина"),
+			CommunityChannel.Chopper => "chopper:O",
 			_ => Plugin.L("All channels", "Все каналы")
 		};
 	}
@@ -1751,7 +1849,7 @@ internal sealed partial class PressRoom
 			CommunityChannel.Retake => Plugin.L("Transfer insiders, rumours & analyst breakdowns", "Инсайды, трансферы и разборы аналитиков"),
 			CommunityChannel.Cs2News => Plugin.L("Match reports, rankings, awards & roster updates", "Матчи, рейтинги, награды и составы"),
 			CommunityChannel.Cs3News => Plugin.L("Tournament brackets, watch parties & streams", "Сетки турниров, эфиры и стримеры"),
-			CommunityChannel.Chopper => Plugin.L("chopper's personal channel · matches & team notes", "Личный канал chopper · матчи и заметки"),
+			CommunityChannel.Chopper => Plugin.L("chopper:O personal channel · matches & notes", "Личный канал chopper:O · матчи и заметки"),
 			_ => Plugin.L("All CS2 media channels from your career", "Все каналы и инсайды твоей карьеры")
 		};
 	}

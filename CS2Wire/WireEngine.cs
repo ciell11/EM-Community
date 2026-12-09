@@ -4642,7 +4642,7 @@ internal sealed class WireEngine
 		return _spotlight;
 	}
 
-	private DataPlayer SpotlightPlayer(string name)
+	internal DataPlayer SpotlightPlayer(string name)
 	{
 		string id = default(string);
 		if (!Spotlight().TryGetValue(name, out id))

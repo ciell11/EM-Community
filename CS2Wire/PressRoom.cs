@@ -283,22 +283,16 @@ internal sealed partial class PressRoom
 		}
 	}
 
-	private static bool UsesHostHead(string name)
-	{
-		return string.Equals(name, "StRoGo", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "m3wsu", StringComparison.OrdinalIgnoreCase);
-	}
-
 	private void DrawAuthor(GameObject node, string name, float width, float height, bool showFullPortrait = false)
 	{
 		Color color = AuthorProfiles.ColorFor(name);
 		Paint(node, showFullPortrait ? Color.Lerp(_well, color, 0.2f) : color, raycast: false);
-		bool fitFull = showFullPortrait || UsesHostHead(name);
 		Texture2D texture2D = AuthorPortrait(name, showFullPortrait);
 		if ((bool)texture2D)
 		{
 			GameObject gameObject = New("Contributor portrait", node.transform);
 			float num = (float)texture2D.width / (float)texture2D.height;
-			if (fitFull)
+			if (showFullPortrait)
 			{
 				float num2 = Math.Min(height - 2f, (width - 2f) / num);
 				float num3 = num2 * num;
@@ -311,12 +305,12 @@ internal sealed partial class PressRoom
 			RawImage rawImage = gameObject.AddComponent<RawImage>();
 			rawImage.texture = texture2D;
 			rawImage.raycastTarget = false;
-			if (!fitFull && num > 1.05f)
+			if (!showFullPortrait && num > 1.05f)
 			{
 				float num4 = 1f / num;
 				rawImage.uvRect = new Rect((1f - num4) * 0.5f, 0f, num4, 1f);
 			}
-			else if (!fitFull && num < 0.95f)
+			else if (!showFullPortrait && num < 0.95f)
 			{
 				rawImage.uvRect = new Rect(0f, 1f - num, 1f, num);
 			}
@@ -330,7 +324,6 @@ internal sealed partial class PressRoom
 	private Texture2D AuthorPortrait(string name, bool preferBody = false)
 	{
 		name = AuthorProfiles.Canonical(name);
-		preferBody = preferBody && !UsesHostHead(name);
 		string cacheKey = preferBody ? (name + ":body") : name;
 		if (_authorPortraits.TryGetValue(cacheKey, out Texture2D result))
 		{
@@ -488,7 +481,14 @@ internal sealed partial class PressRoom
 		{
 			text = article.Key.Substring("winner:".Length);
 		}
-		CardFigure cardFigure = new CardFigure("", "", text, "tournament");
+		string tName = !string.IsNullOrEmpty(text)
+			? ChunkedStorage<DataTournaments, DataTournament>.Get(text)?.Name
+			: null;
+		if (string.IsNullOrWhiteSpace(tName))
+		{
+			tName = Plugin.L("Tournament", "Турнир");
+		}
+		CardFigure cardFigure = new CardFigure(tName, "", text, "tournament");
 		if (!Plugin.Core.CanOpen(cardFigure))
 		{
 			return null;
@@ -619,10 +619,10 @@ internal sealed partial class PressRoom
 	private void BroadcastPoster(Transform root, StoryCard card, CardFigure[] hosts, float width, float height, Color accent)
 	{
 		FitLabel(root, card.Label, 14f, 9f, width - 28f, 17f, 12f, accent, bold: true);
-		FitLabel(root, card.Title, 14f, 25f, width - 28f, 32f, 30f, Ink, bold: true);
-		Frame(root, "Broadcast separator", 14f, 57f, width - 28f, 2f, Color.Lerp(_line, accent, 0.55f));
-		float num = (width - 28f - 9f) * 0.5f;
-		float num2 = Math.Max(56f, height - 61f - 11f);
+		FitLabel(root, card.Title, 14f, 25f, width - 28f, 32f, 28f, Ink, bold: true);
+		Frame(root, "Broadcast separator", 14f, 58f, width - 28f, 1.5f, Color.Lerp(_line, accent, 0.55f));
+		float num = (width - 28f - 10f) * 0.5f;
+		float num2 = Math.Max(60f, height - 64f - 10f);
 		for (int i = 0; i < hosts.Length; i++)
 		{
 			CardFigure cardFigure = hosts[i];
@@ -631,17 +631,30 @@ internal sealed partial class PressRoom
 				continue;
 			}
 			Color hostAccent = Color.Lerp(accent, AuthorProfiles.ColorFor(cardFigure.Id), 0.48f);
-			float x = 14f + (float)i * (num + 9f);
-			Transform transform = PosterPanel(root, "Broadcast host", x, 61f, num, num2, hostAccent);
-			float num3 = Math.Min(num * 0.43f, num2 * 0.84f);
-			GameObject gameObject = New("Game host portrait", transform);
-			Place(gameObject, 5f, 4f, num3, num2 - 8f);
-			DrawAuthor(gameObject, cardFigure.Id, num3, num2 - 8f, showFullPortrait: true);
-			float num4 = num3 + 12f;
-			float w = Math.Max(20f, num - num4 - 7f);
-			float labelH = Math.Min(24f, num2 * 0.38f);
-			FitLabel(transform, cardFigure.Label, num4, num2 * 0.16f, w, labelH, 23f, Ink, bold: true);
-			FitLabel(transform, cardFigure.Detail, num4, num2 * 0.58f, w, Math.Min(18f, num2 * 0.34f), 13f, _muted);
+			float x = 14f + (float)i * (num + 10f);
+			Transform transform = PillSurface(root, "Broadcast host", x, 64f, num, num2, Color.Lerp(_card, hostAccent, 0.14f), new Color(hostAccent.r, hostAccent.g, hostAccent.b, 0.28f));
+			float portraitW = Math.Min(num * 0.42f, num2 * 0.88f);
+			DataPlayer gamePlayer = Plugin.Engine.SpotlightPlayer(cardFigure.Id);
+			if (gamePlayer != null && !string.IsNullOrEmpty(gamePlayer.Id))
+			{
+				CardFigure playerFig = new CardFigure(cardFigure.Label, cardFigure.Detail, gamePlayer.Id, "player");
+				LinkFigure(transform, playerFig, num, num2);
+				Transform pWell = PillSurface(transform, "Host portrait well", 6f, 6f, portraitW, num2 - 12f, Color.Lerp(_well, hostAccent, 0.16f), Color.clear);
+				Portrait(pWell, playerFig, 2f, 2f, portraitW - 4f, num2 - 16f);
+			}
+			else
+			{
+				Transform pWell = PillSurface(transform, "Host portrait well", 6f, 6f, portraitW, num2 - 12f, Color.Lerp(_well, hostAccent, 0.16f), Color.clear);
+				pWell.gameObject.AddComponent<RectMask2D>();
+				GameObject gameObject = New("Game host portrait", pWell);
+				Stretch(gameObject.GetComponent<RectTransform>(), 2f);
+				DrawAuthor(gameObject, cardFigure.Id, portraitW - 4f, num2 - 16f, showFullPortrait: true);
+			}
+			float num4 = portraitW + 16f;
+			float w = Math.Max(20f, num - num4 - 16f);
+			float labelH = Math.Min(26f, num2 * 0.36f);
+			FitLabel(transform, cardFigure.Label, num4, num2 * 0.22f, w, labelH, 21f, Ink, bold: true);
+			FitLabel(transform, cardFigure.Detail, num4, num2 * 0.56f, w, Math.Min(20f, num2 * 0.32f), 13f, _muted);
 		}
 	}
 
@@ -1771,35 +1784,54 @@ internal sealed partial class PressRoom
 	private void LineupPoster(Transform root, StoryCard card, CardFigure[] figures, float w, float h, Color accent)
 	{
 		Label(root, card.Label, 17f, 11f, w - 34f, 18f, 12f, accent, bold: true);
-		FitLabel(root, card.Title, 17f, 30f, w - 34f, 38f, 34f, Ink, bold: true);
+		FitLabel(root, card.Title, 17f, 30f, w - 34f, 36f, 32f, Ink, bold: true);
 		if (h >= 144f)
 		{
-			FitLabel(root, card.Subtitle, 17f, 67f, w - 34f, 20f, 14f, _muted);
+			FitLabel(root, card.Subtitle, 17f, 66f, w - 34f, 19f, 13.5f, _muted);
 		}
 		int num = Math.Min(5, figures.Length);
 		if (num == 0)
 		{
 			return;
 		}
-		float num2 = (w - 34f + 5f) / (float)num;
-		float num3 = Math.Max(5f, h - 129f);
+		float gap = 7f;
+		float tileW = (w - 34f - gap * (num - 1)) / (float)num;
+		float tileY = 88f;
+		float tileH = Math.Max(48f, h - tileY - 11f);
 		for (int i = 0; i < num; i++)
 		{
-			float num4 = 17f + (float)i * num2;
+			float tileX = 17f + (float)i * (tileW + gap);
 			CardFigure cardFigure = figures[i];
 			if (cardFigure == null)
 			{
 				continue;
 			}
-			Transform transform = PosterPanel(root, "Lineup panel", num4, 88f, num2 - 5f, h - 99f, accent);
-			LinkFigure(transform, cardFigure, num2 - 5f, h - 99f);
-			if (h >= 156f && !string.IsNullOrEmpty(cardFigure.Id))
+			bool isStatCard = string.IsNullOrEmpty(cardFigure.Id);
+			Transform tile = PillSurface(root, isStatCard ? "Stat tile" : "Lineup panel", tileX, tileY, tileW, tileH, Color.Lerp(_card, accent, isStatCard ? 0.16f : 0.12f), new Color(accent.r, accent.g, accent.b, isStatCard ? 0.28f : 0.20f));
+			if (isStatCard)
 			{
-				Portrait(transform, cardFigure, 7f, 3f, num2 - 19f, num3 - 4f);
+				// Centered broadcast KPI tile — no empty portrait gap!
+				float barW = Math.Min(38f, tileW * 0.30f);
+				BadgePillSurface(tile, "KPI bar", (tileW - barW) * 0.5f, 11f, barW, 3f, accent);
+				float valH = Math.Max(30f, tileH * 0.46f);
+				FitLabel(tile, cardFigure.Label ?? "", 8f, tileH * 0.22f, tileW - 16f, valH, 36f, Color.white, bold: true, center: true);
+				if (!string.IsNullOrWhiteSpace(cardFigure.Detail))
+				{
+					FitLabel(tile, cardFigure.Detail, 8f, tileH - 28f, tileW - 16f, 18f, 12f, _muted, bold: false, center: true);
+				}
 			}
-			Frame(root, "Name rail", num4, h - 43f, num2 - 5f, 32f, Color.Lerp(_card, accent, 0.22f));
-			FitLabel(root, cardFigure.Label, num4 + 2f, h - 43f, num2 - 9f, 19f, 15f, Ink, bold: true, center: true);
-			FitLabel(root, cardFigure.Detail, num4 + 2f, h - 25f, num2 - 9f, 13f, 10f, _muted, bold: false, center: true);
+			else
+			{
+				LinkFigure(tile, cardFigure, tileW, tileH);
+				float railH = 34f;
+				if (h >= 156f && tileH > railH + 14f)
+				{
+					Portrait(tile, cardFigure, 6f, 4f, tileW - 12f, tileH - railH - 6f);
+				}
+				Transform rail = PillSurface(tile, "Name rail", 2f, tileH - railH - 2f, tileW - 4f, railH, Color.Lerp(_panel, accent, 0.22f), Color.clear);
+				FitLabel(rail, cardFigure.Label, 4f, 2f, tileW - 12f, 18f, 14f, Ink, bold: true, center: true);
+				FitLabel(rail, cardFigure.Detail, 4f, 19f, tileW - 12f, 13f, 10.5f, _muted, bold: false, center: true);
+			}
 		}
 	}
 
